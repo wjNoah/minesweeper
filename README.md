@@ -33,6 +33,7 @@
 - [On your phone](#on-your-phone)
 - [1v1: a bot or a friend](#1v1-a-bot-or-a-friend)
 - [Online 1v1 server (Cloudflare)](#online-1v1-server-cloudflare)
+- [Dev stage](#dev-stage)
 - [Quests](#quests)
 - [Feedback](#feedback)
 - [Project structure](#project-structure)
@@ -394,6 +395,34 @@ It stays this cheap because of three choices:
 - Only the host who made a room can return to it, using a secret key only that browser knows.
 - Messages over 10,000 characters, or more than 60 in 10 seconds, close the connection.
 - Each browser still checks every message from the opponent before using it.
+
+## Dev stage
+
+Changes go to a test site first, and only reach minesweeperduel.com when they work there.
+
+| Branch        | Published at                                    | Who sees it           |
+| ------------- | ----------------------------------------------- | --------------------- |
+| `main`        | https://minesweeperduel.com                     | everyone              |
+| `dev`         | https://dev--sweepduel.netlify.app              | you (not on Google)   |
+| pull requests | https://deploy-preview-N--sweepduel.netlify.app | you, per pull request |
+
+How a change moves:
+
+1. Work on a feature branch, as before.
+2. Merge it into `dev` and push. Netlify publishes the dev site in about a minute.
+3. Try it there, also on your phone.
+4. When it is good, merge `dev` into `main` (a pull request from `dev` to `main`). That is the
+   real deploy.
+
+What is different on the dev site:
+
+- It sends a `noindex` header, so search engines leave it out (`[context.branch-deploy]` in
+  [`netlify.toml`](netlify.toml)). Its pages also name minesweeperduel.com as the real address.
+- Visits are not counted in the statistics (`data-domains` on the Umami script in
+  [`src/index.html`](src/index.html)).
+- Online 1v1 with a friend only works on the real site (the relay accepts only the addresses in
+  `ALLOWED_ORIGINS`). 1v1 against the bot works everywhere.
+- Progress, best times and settings are stored per address, so the dev site starts empty.
 
 ## Quests
 

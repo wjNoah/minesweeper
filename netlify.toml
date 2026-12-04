@@ -10,6 +10,12 @@
   # Angular 22 needs Node 22.22.3, 24.15 or newer; Netlify's default can be older.
   NODE_VERSION = "24"
 
+# Dev stage: the dev branch is published at https://dev--sweepduel.netlify.app (README: "Dev stage").
+# Search engines must not list it, so its build adds a noindex header for every page. Netlify adds
+# that header to deploy previews by itself, but not to branch deploys.
+[context.branch-deploy]
+  command = "npm run build && printf '/*\\n  X-Robots-Tag: noindex\\n' > dist/minesweeper/browser/_headers"
+
 # The site is also reachable at its Netlify address. Sending those visitors to the real domain
 # means search engines see one site, not two copies. (Deploy previews keep their own address.)
 [[redirects]]
