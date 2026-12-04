@@ -8,10 +8,14 @@ import {
   viewChild,
 } from '@angular/core';
 import {
+  CURSOR_COLORS,
   isBindableKey,
+  isHexColor,
   KEY_ACTIONS,
   KeyAction,
   keyLabel,
+  NUMBER_COLORS,
+  NumberColors,
   Settings,
 } from '../../models/settings.model';
 import { BestTimesService } from '../../services/best-times.service';
@@ -61,6 +65,9 @@ export class SettingsDialog {
   protected readonly toggles = TOGGLES;
   protected readonly keyActions = KEY_ACTIONS;
   protected readonly keyLabel = keyLabel;
+  protected readonly cursorColors = CURSOR_COLORS;
+  protected readonly numberColors = NUMBER_COLORS;
+  protected readonly sampleNumbers = [1, 2, 3, 4, 5, 6];
 
   /** The action waiting for its new key, if any. */
   protected readonly listeningFor = signal<KeyAction | null>(null);
@@ -97,6 +104,25 @@ export class SettingsDialog {
     const changes: Partial<Settings> = {};
     changes[key] = (event.target as HTMLInputElement).checked;
     this.settings.update(changes);
+  }
+
+  protected setNumberColors(value: NumberColors): void {
+    this.settings.update({ numberColors: value });
+  }
+
+  protected setCursorColor(color: string | null): void {
+    this.settings.update({ cursorColor: color });
+  }
+
+  protected onCustomCursor(event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    if (isHexColor(value)) this.setCursorColor(value.toLowerCase());
+  }
+
+  /** True when the chosen color is not one of the ready-made ones. */
+  protected isCustomCursor(): boolean {
+    const color = this.settings.settings().cursorColor;
+    return color !== null && !CURSOR_COLORS.some((option) => option.value === color);
   }
 
   protected startListening(action: KeyAction): void {

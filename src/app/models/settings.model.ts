@@ -4,6 +4,8 @@ export type ThemeSetting = 'system' | 'light' | 'dark';
 export type CellScale = 1 | 1.25 | 1.5;
 export type KeyAction = 'flag' | 'reveal' | 'newGame' | 'flagMode' | 'hint';
 export type KeyBindings = Record<KeyAction, string>;
+/** theme: each theme's own colors. colorblind: hues that stay apart with color blindness. single: all in the text color. */
+export type NumberColors = 'theme' | 'colorblind' | 'single';
 
 export interface Settings {
   theme: ThemeSetting;
@@ -23,6 +25,9 @@ export interface Settings {
   gameMode: GameModeId;
   /** Values are KeyboardEvent.key in lower case, so they follow the user's keyboard layout. */
   keys: KeyBindings;
+  /** Color of the keyboard cursor as #rrggbb, or null for the theme's own color. */
+  cursorColor: string | null;
+  numberColors: NumberColors;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -36,7 +41,44 @@ export const DEFAULT_SETTINGS: Settings = {
   showGuide: true,
   gameMode: 'normal',
   keys: { flag: 'f', reveal: ' ', newGame: 'r', flagMode: 'm', hint: 'h' },
+  cursorColor: null,
+  numberColors: 'theme',
 };
+
+export const NUMBER_COLORS: readonly { value: NumberColors; label: string; hint: string }[] = [
+  { value: 'theme', label: 'Theme', hint: 'The colors of the chosen theme' },
+  { value: 'colorblind', label: 'Color-blind', hint: 'Colors that stay apart with color blindness' },
+  { value: 'single', label: 'One color', hint: 'Every number in the text color' },
+];
+
+/** Ready-made cursor colors that stand out for most kinds of color blindness. */
+export const CURSOR_COLORS: readonly { value: string | null; label: string }[] = [
+  { value: null, label: 'Theme color' },
+  { value: '#ffd60a', label: 'Yellow' },
+  { value: '#00e5ff', label: 'Cyan' },
+  { value: '#ff2bd6', label: 'Magenta' },
+  { value: '#ff7a00', label: 'Orange' },
+  { value: '#ffffff', label: 'White' },
+  { value: '#000000', label: 'Black' },
+];
+
+export function isHexColor(value: unknown): value is string {
+  return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+}
+
+/**
+ * Black or white, whichever contrasts more with the cursor color. Drawn as a thin line on both
+ * sides of the cursor ring, so the ring stays visible on tiles of the same color.
+ * Same rule as board-vars in _board-themes.scss.
+ */
+export function cursorEdgeColor(hex: string): '#000000' | '#ffffff' {
+  const channel = (i: number) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+  return luminance > 0.179 ? '#000000' : '#ffffff';
+}
 
 export const KEY_ACTIONS: readonly { id: KeyAction; label: string }[] = [
   { id: 'reveal', label: 'Reveal or open neighbors' },
@@ -113,6 +155,12 @@ export function parseSettings(value: unknown): Settings {
     showGuide: bool('showGuide', DEFAULT_SETTINGS.showGuide),
     gameMode: isGameModeId(stored['gameMode']) ? stored['gameMode'] : DEFAULT_SETTINGS.gameMode,
     keys: parseKeys(stored['keys']),
+    cursorColor: isHexColor(stored['cursorColor']) ? stored['cursorColor'].toLowerCase() : null,
+    numberColors: pick<NumberColors>(
+      'numberColors',
+      NUMBER_COLORS.map((option) => option.value),
+      DEFAULT_SETTINGS.numberColors,
+    ),
   };
 }
 

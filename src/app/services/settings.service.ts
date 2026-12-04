@@ -1,5 +1,6 @@
 import { computed, effect, Injectable, signal } from '@angular/core';
 import {
+  cursorEdgeColor,
   DEFAULT_SETTINGS,
   KeyAction,
   parseSettings,
@@ -36,6 +37,14 @@ export class SettingsService {
         root.dataset['theme'] = settings.theme;
       }
       root.style.setProperty('--cell-scale', String(settings.cellScale));
+      root.dataset['numbers'] = settings.numberColors;
+      if (settings.cursorColor) {
+        root.style.setProperty('--cursor', settings.cursorColor);
+        root.style.setProperty('--cursor-edge', cursorEdgeColor(settings.cursorColor));
+      } else {
+        root.style.removeProperty('--cursor');
+        root.style.removeProperty('--cursor-edge');
+      }
       try {
         localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
       } catch {

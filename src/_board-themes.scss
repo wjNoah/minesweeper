@@ -1,4 +1,7 @@
+@use 'sass:color';
+@use 'sass:list';
 @use 'sass:map';
+@use 'sass:math';
 @use 'sass:string';
 
 // Color themes for the page and the board, each in a light and a dark version.
@@ -203,9 +206,46 @@ $board-themes: (
   ),
 );
 
+// WCAG relative luminance, 0 (black) to 1 (white).
+@function luminance($c) {
+  $sum: 0;
+  @each $channel, $weight in ('red': 0.2126, 'green': 0.7152, 'blue': 0.0722) {
+    $v: math.div(color.channel($c, $channel, $space: rgb), 255);
+    @if $v <= 0.03928 {
+      $v: math.div($v, 12.92);
+    } @else {
+      $v: math.pow(math.div($v + 0.055, 1.055), 2.4);
+    }
+    $sum: $sum + $v * $weight;
+  }
+  @return $sum;
+}
+
+// Number colors for the color-blind setting: blue, orange, pink, green, red-orange and sky blue
+// (after the Okabe-Ito palette). A dark set for light open cells and a light set for dark ones,
+// all at 4.5:1 or more on every theme.
+$colorblind-on-light: (#0b5cad, #9a5800, #a3336f, #00705a, #b0430a, #1d6a8f);
+$colorblind-on-dark: (#7cb8ff, #f0a830, #f08cc4, #3fd0a4, #ff8a52, #8fd8ff);
+
 @mixin board-vars($vars) {
   @each $name, $value in $vars {
     --#{$name}: #{$value};
+    // Black or white, whichever stands out more against the focus color. Same rule as
+    // cursorEdgeColor in settings.model.ts.
+    @if $name == focus and luminance($value) > 0.179 {
+      --focus-edge: #000;
+    } @else if $name == focus {
+      --focus-edge: #fff;
+    }
+    @if $name == tile-open {
+      $set: $colorblind-on-dark;
+      @if luminance($value) > 0.179 {
+        $set: $colorblind-on-light;
+      }
+      @for $i from 1 through 6 {
+        --cb-n#{$i}: #{list.nth($set, $i)};
+      }
+    }
   }
 }
 
@@ -363,7 +403,7 @@ $special-themes: (
       board-line: #1d4a22,
       ink: #b6ffb9,
       ink-muted: #6fcf78,
-      focus: #7dff8e,
+      focus: #ff4fd8,
       danger: #d93a32,
       success: #7dff8e,
       flag: #ffcc33,
@@ -398,7 +438,7 @@ $special-themes: (
       board-line: #5a2412,
       ink: #ffe9dd,
       ink-muted: #d9a48c,
-      focus: #ffb347,
+      focus: #4da6ff,
       danger: #d93a1f,
       success: #9be564,
       flag: #ff7a2f,
@@ -546,7 +586,7 @@ $special-themes: (
       board-line: #c9d6ea,
       ink: #1f2a44,
       ink-muted: #56627d,
-      focus: #2850c8,
+      focus: #d6249f,
       danger: #c62f2f,
       success: #237a43,
       flag: #c62f2f,
@@ -580,7 +620,7 @@ $special-themes: (
       board-line: #8a7230,
       ink: #f7f1dc,
       ink-muted: #cfc6a8,
-      focus: #f2d27a,
+      focus: #ff5fa2,
       danger: #c0392b,
       success: #9fe3b0,
       flag: #f2d27a,
@@ -615,7 +655,7 @@ $special-themes: (
       board-line: #343d7a,
       ink: #eef0ff,
       ink-muted: #b4baea,
-      focus: #9fb0ff,
+      focus: #ffe14d,
       danger: #cc3355,
       success: #8ff0c2,
       flag: #ff8fb8,
@@ -653,7 +693,7 @@ $special-themes: (
       board-line: #8f8978,
       ink: #1f1d18,
       ink-muted: #4a4539,
-      focus: #1d5f8a,
+      focus: #0000cc,
       danger: #a1361e,
       success: #30561a,
       flag: #a1361e,

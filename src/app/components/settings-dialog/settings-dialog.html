@@ -69,6 +69,68 @@
         <p class="error" aria-live="polite">{{ keyError() }}</p>
       </section>
 
+      <section aria-labelledby="access-title">
+        <h3 id="access-title">Accessibility</h3>
+        @let numbers = settings.settings().numberColors;
+        <fieldset class="number-colors">
+          <legend class="label">Number colors</legend>
+          <span class="hint">Every number also shows its digit, so color is never the only clue</span>
+          <div class="number-options">
+            @for (option of numberColors; track option.value) {
+              <label class="number-option" [attr.data-numbers]="option.value">
+                <input
+                  type="radio"
+                  name="number-colors"
+                  [checked]="numbers === option.value"
+                  (change)="setNumberColors(option.value)"
+                />
+                <span class="sample" aria-hidden="true">
+                  @for (n of sampleNumbers; track n) {
+                    <span [attr.data-count]="n">{{ n }}</span>
+                  }
+                </span>
+                <span class="option-label">{{ option.label }}</span>
+                <span class="hint">{{ option.hint }}</span>
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        @let cursor = settings.settings().cursorColor;
+        <fieldset class="cursor-colors">
+          <legend class="label">Cursor color</legend>
+          <span class="hint">The ring around the cell the keyboard cursor is on</span>
+          <div class="swatches">
+            @for (option of cursorColors; track option.label) {
+              <label class="swatch" [title]="option.label">
+                <input
+                  type="radio"
+                  name="cursor-color"
+                  [attr.aria-label]="option.label"
+                  [checked]="cursor === option.value"
+                  (change)="setCursorColor(option.value)"
+                />
+                <span
+                  class="dot"
+                  [class.theme]="option.value === null"
+                  [style.background]="option.value ?? null"
+                ></span>
+              </label>
+            }
+            <label class="swatch custom" title="Pick any color">
+              <input
+                type="color"
+                aria-label="Custom cursor color"
+                [class.checked]="isCustomCursor()"
+                [value]="cursor ?? '#ffd60a'"
+                (input)="onCustomCursor($event)"
+              />
+            </label>
+            <span class="preview" aria-hidden="true"><span class="preview-cell"></span></span>
+          </div>
+        </fieldset>
+      </section>
+
       <section aria-labelledby="data-title">
         <h3 id="data-title">Data</h3>
         <div class="row">
