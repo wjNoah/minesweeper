@@ -1,4 +1,6 @@
 import {
+  CURSOR_COLORS,
+  cursorEdgeColor,
   DEFAULT_SETTINGS,
   isBindableKey,
   keyLabel,
@@ -77,5 +79,39 @@ describe('isBindableKey and keyLabel', () => {
   it('shows readable labels', () => {
     expect(keyLabel(' ')).toBe('Space');
     expect(keyLabel('f')).toBe('F');
+  });
+});
+
+describe('cursor color', () => {
+  it('keeps a valid color in lower case and drops anything else', () => {
+    expect(parseSettings({ cursorColor: '#FFD60A' }).cursorColor).toBe('#ffd60a');
+    expect(parseSettings({ cursorColor: 'red' }).cursorColor).toBeNull();
+    expect(parseSettings({ cursorColor: '#fff' }).cursorColor).toBeNull();
+    expect(parseSettings({ cursorColor: 'url(x)' }).cursorColor).toBeNull();
+    expect(parseSettings({}).cursorColor).toBeNull();
+  });
+
+  it('edges light colors in black and dark colors in white', () => {
+    expect(cursorEdgeColor('#ffd60a')).toBe('#000000');
+    expect(cursorEdgeColor('#ffffff')).toBe('#000000');
+    expect(cursorEdgeColor('#00e5ff')).toBe('#000000');
+    expect(cursorEdgeColor('#000000')).toBe('#ffffff');
+    expect(cursorEdgeColor('#2f62d9')).toBe('#ffffff');
+  });
+
+  it('offers the theme color first and only valid colors after it', () => {
+    expect(CURSOR_COLORS[0].value).toBeNull();
+    const values = CURSOR_COLORS.slice(1).map((option) => option.value);
+    expect(values.every((value) => /^#[0-9a-f]{6}$/.test(value ?? ''))).toBe(true);
+    expect(new Set(values).size).toBe(values.length);
+  });
+});
+
+describe('number colors', () => {
+  it('keeps a known choice and falls back to the theme colors otherwise', () => {
+    expect(parseSettings({ numberColors: 'colorblind' }).numberColors).toBe('colorblind');
+    expect(parseSettings({ numberColors: 'single' }).numberColors).toBe('single');
+    expect(parseSettings({ numberColors: 'rainbow' }).numberColors).toBe('theme');
+    expect(parseSettings({}).numberColors).toBe('theme');
   });
 });

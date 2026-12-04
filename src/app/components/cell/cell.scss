@@ -16,6 +16,7 @@
   // Raised edge: hidden and revealed cells differ by shape, not only by color. A theme with
   // --tile-light also gets a light upper-left edge, for an old-fashioned raised button.
   box-shadow:
+    var(--cursor-halo, 0 0 transparent),
     inset 0 -3px 0 var(--tile-edge),
     inset 2px 2px 0 var(--tile-light, transparent);
   color: var(--ink);
@@ -28,17 +29,22 @@
     background-color: var(--tile-hover);
   }
 
+  // Keyboard cursor: a thick ring in the cursor color with a thin black or white line on both
+  // sides of it, so it stands out on any tile color. --cursor is the color picked in settings.
   &:focus-visible {
     z-index: 1;
-    outline: 2px solid var(--focus);
+    outline: 3px solid var(--cursor, var(--focus));
     outline-offset: 1px;
+    --cursor-halo: 0 0 0 5px var(--cursor-edge, var(--focus-edge));
   }
 }
 
 // Hidden neighbors of the number being pointed at: one even ring on all four sides.
 .highlight {
   background-color: var(--tile-hover);
-  box-shadow: inset 0 0 0 2px var(--ink-muted);
+  box-shadow:
+    var(--cursor-halo, 0 0 transparent),
+    inset 0 0 0 2px var(--ink-muted);
 }
 
 // Hint: a ring that pulses twice to catch the eye, then stays. Green for "open this",
@@ -68,7 +74,9 @@
 .hit,
 .wrong-flag {
   background-color: var(--tile-open);
-  box-shadow: inset 0 0 0 1px var(--board-line);
+  box-shadow:
+    var(--cursor-halo, 0 0 transparent),
+    inset 0 0 0 1px var(--board-line);
 
   &:hover {
     background-color: var(--tile-open);
@@ -80,7 +88,7 @@
   &,
   &:hover {
     background-color: var(--danger);
-    box-shadow: none;
+    box-shadow: var(--cursor-halo, 0 0 transparent);
     color: #fff;
   }
 }
@@ -239,6 +247,17 @@
   [data-count='#{$n}'] {
     color: var(--n#{$n});
   }
+}
+
+// Number color setting. 7 and 8 already use the text colors, so they stay.
+@for $n from 1 through 6 {
+  :host-context([data-numbers='colorblind']) [data-count='#{$n}'] {
+    color: var(--cb-n#{$n});
+  }
+}
+
+:host-context([data-numbers='single']) [data-count] {
+  color: var(--ink);
 }
 
 // Block picture from the customize dialog. Only hidden-looking blocks get it,

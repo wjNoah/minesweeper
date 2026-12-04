@@ -5,6 +5,40 @@ describe('SettingsService', () => {
   beforeEach(() => {
     localStorage.clear();
     delete document.documentElement.dataset['theme'];
+    document.documentElement.style.removeProperty('--cursor');
+    document.documentElement.style.removeProperty('--cursor-edge');
+  });
+
+  it('applies a chosen cursor color with a contrasting edge, and removes it again', () => {
+    const style = document.documentElement.style;
+    const service = TestBed.inject(SettingsService);
+    service.update({ cursorColor: '#ffd60a' });
+    TestBed.tick();
+    expect(style.getPropertyValue('--cursor')).toBe('#ffd60a');
+    expect(style.getPropertyValue('--cursor-edge')).toBe('#000000');
+
+    service.update({ cursorColor: null });
+    TestBed.tick();
+    expect(style.getPropertyValue('--cursor')).toBe('');
+    expect(style.getPropertyValue('--cursor-edge')).toBe('');
+  });
+
+  it('marks the page with the number color choice, and reset goes back to the theme', () => {
+    const service = TestBed.inject(SettingsService);
+    service.update({ numberColors: 'colorblind' });
+    TestBed.tick();
+    expect(document.documentElement.dataset['numbers']).toBe('colorblind');
+
+    service.reset();
+    TestBed.tick();
+    expect(document.documentElement.dataset['numbers']).toBe('theme');
+  });
+
+  it('reset goes back to the theme cursor color', () => {
+    const service = TestBed.inject(SettingsService);
+    service.update({ cursorColor: '#ff2bd6' });
+    service.reset();
+    expect(service.settings().cursorColor).toBeNull();
   });
 
   it('saves changes to localStorage and applies the theme', () => {
