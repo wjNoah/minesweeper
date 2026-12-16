@@ -6,8 +6,14 @@ import {
   inject,
   viewChild,
 } from '@angular/core';
-import { Quest, rewardLabels } from '../../models/quest.model';
+import { Quest, QuestGame, rewardLabels } from '../../models/quest.model';
+import { GameSwitchService } from '../../services/game-switch.service';
 import { QuestService } from '../../services/quest.service';
+
+const GAME_TITLES: Record<QuestGame, string> = {
+  minesweeper: 'Minesweeper',
+  nonogram: 'Nonogram',
+};
 
 @Component({
   selector: 'app-quests-dialog',
@@ -17,15 +23,29 @@ import { QuestService } from '../../services/quest.service';
 })
 export class QuestsDialog {
   protected readonly quests = inject(QuestService);
+  private readonly switcher = inject(GameSwitchService);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
-  /** Open quests first, in their order; finished ones at the end. */
-  protected readonly sorted = computed(() => {
+  /**
+   * One group per game, the one on screen first. In each, open quests first in their
+   * order, finished ones at the end.
+   */
+  protected readonly groups = computed(() => {
     const list = this.quests.list();
-    return [
-      ...list.filter((entry) => entry.completedAt === null),
-      ...list.filter((entry) => entry.completedAt !== null),
-    ];
+    const current = this.switcher.game();
+    const games: QuestGame[] =
+      current === 'nonogram' ? ['nonogram', 'minesweeper'] : ['minesweeper', 'nonogram'];
+    return games.map((game) => {
+      const entries = list.filter((entry) => entry.quest.game === game);
+      return {
+        game,
+        title: GAME_TITLES[game],
+        entries: [
+          ...entries.filter((entry) => entry.completedAt === null),
+          ...entries.filter((entry) => entry.completedAt !== null),
+        ],
+      };
+    });
   });
 
   open(): void {

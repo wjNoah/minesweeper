@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { GameSwitchService } from '../../services/game-switch.service';
 import { QUESTS_STORAGE_KEY } from '../../services/quest.service';
 import { QuestsDialog } from './quests-dialog';
 
@@ -31,14 +32,25 @@ describe('QuestsDialog', () => {
 
   it('says how many quests are done', () => {
     expect(host.querySelector('.summary')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      '1 of 14 done',
+      '1 of 17 done',
     );
   });
 
-  it('lists every quest, with the finished ones at the end', () => {
-    expect(titles().length).toBe(14);
-    expect(titles().at(-1)).toBe('First sweep');
+  it('lists every quest by game, with the finished ones at the end of each', () => {
+    const groups = [...host.querySelectorAll('.group')].map((g) => g.textContent?.trim());
+    expect(groups).toEqual(['Minesweeper', 'Nonogram']);
+    expect(titles().length).toBe(17);
     expect(titles()[0]).toBe('Getting the hang of it');
+    expect(titles()[13]).toBe('First sweep');
+    expect(titles().slice(14)).toEqual(['First picture', 'Puzzle box', 'The big picture']);
+  });
+
+  it('shows the quests of the game on screen first', () => {
+    TestBed.inject(GameSwitchService).game.set('nonogram');
+    fixture.detectChanges();
+    const groups = [...host.querySelectorAll('.group')].map((g) => g.textContent?.trim());
+    expect(groups).toEqual(['Nonogram', 'Minesweeper']);
+    expect(titles()[0]).toBe('First picture');
   });
 
   it('shows progress as a number and as a bar that screen readers can read', () => {

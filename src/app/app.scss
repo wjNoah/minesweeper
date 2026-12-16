@@ -11,6 +11,9 @@
 app-game-header,
 app-controls-hint,
 app-about,
+app-nonogram-header,
+app-nonogram-controls,
+app-nonogram-about,
 .page-foot {
   // Wide enough for the title, the difficulty tabs and five tool buttons in one row (800px).
   width: min(100%, 50rem);
@@ -46,7 +49,8 @@ app-about,
     grid-area: title;
   }
 
-  app-difficulty-picker {
+  app-difficulty-picker,
+  app-nonogram-size-picker {
     grid-area: picker;
   }
 
@@ -65,40 +69,10 @@ h1 {
 }
 
 .tools {
+  // The game menu lines up with this row's right edge on phones (game-menu.scss).
+  position: relative;
   display: flex;
   gap: 0.25rem;
-}
-
-.icon-button {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  transition: border-color 150ms ease;
-
-  &:hover {
-    border-color: var(--ink-muted);
-  }
-
-  &.text {
-    width: auto;
-    padding: 0 0.75rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-  }
-
-  svg {
-    width: 20px;
-    height: 20px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
 }
 
 // With a background picture, the content sits on a panel so text stays readable.
@@ -120,16 +94,6 @@ h1 {
   .app {
     gap: 1rem;
     padding: 1.5rem 0.75rem 3rem;
-  }
-
-  // Five tool buttons next to the name: a little smaller, still easy to tap.
-  .icon-button {
-    width: 36px;
-    height: 36px;
-
-    &.text {
-      padding: 0 0.5rem;
-    }
   }
 
   // Phone: the name as a two-line wordmark beside the buttons, about as tall as they are.
@@ -159,5 +123,16 @@ h1 {
       'title tools'
       'picker picker';
     grid-template-columns: 1fr auto;
+  }
+}
+
+// Phone: the name and six buttons in one row.
+@media (max-width: 600px) {
+  .top {
+    column-gap: 0.5rem;
+  }
+
+  .tools {
+    gap: 2px;
   }
 }

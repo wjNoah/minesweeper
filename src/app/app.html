@@ -1,17 +1,22 @@
 <main class="app">
   <header class="top">
-    <h1>Minesweeper Duel</h1>
+    @let nonogram = switcher.game() === 'nonogram';
+    <h1>{{ nonogram ? 'Nonogram' : 'Minesweeper Duel' }}</h1>
 
     <div class="tools">
-      <button
-        type="button"
-        class="icon-button text"
-        aria-label="Play 1v1 against a friend or a bot"
-        aria-haspopup="dialog"
-        (click)="matchDialog.open()"
-      >
-        1v1
-      </button>
+      <!-- Picks the game. Locked during a 1v1 round, which would be lost. -->
+      <app-game-menu />
+      @if (!nonogram) {
+        <button
+          type="button"
+          class="icon-button text"
+          aria-label="Play 1v1 against a friend or a bot"
+          aria-haspopup="dialog"
+          (click)="matchDialog.open()"
+        >
+          1v1
+        </button>
+      }
       <button
         type="button"
         class="icon-button"
@@ -77,16 +82,35 @@
       </button>
     </div>
 
-    <app-difficulty-picker />
+    @if (nonogram) {
+      <app-nonogram-size-picker />
+    } @else {
+      <app-difficulty-picker />
+    }
   </header>
 
-  <app-game-header (openModes)="modesDialog.open()" />
-  <app-match-bar (openRules)="matchDialog.open()" />
-  <app-board />
+  @if (nonogram) {
+    <app-nonogram-header />
+    <!-- Rush shows its rules before a run and the result after it, in place of the board. -->
+    @if (rush.phase() === 'ready' || rush.phase() === 'finished') {
+      <app-nonogram-rush-panel />
+    } @else {
+      <app-nonogram-board />
+    }
+  } @else {
+    <app-game-header (openModes)="modesDialog.open()" />
+    <app-match-bar (openRules)="matchDialog.open()" />
+    <app-board />
+  }
   <!-- Off in the settings: only the game is left, for the most room. -->
   @if (settings.settings().showGuide) {
-    <app-controls-hint />
-    <app-about />
+    @if (nonogram) {
+      <app-nonogram-controls />
+      <app-nonogram-about />
+    } @else {
+      <app-controls-hint />
+      <app-about />
+    }
 
     <footer class="page-foot">
       <p>Found a bug or have an idea?</p>

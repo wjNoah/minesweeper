@@ -1,0 +1,44 @@
+<h2 id="nonogram-controls-title">Controls</h2>
+<dl aria-labelledby="nonogram-controls-title">
+  <div>
+    <dt>Fill</dt>
+    <dd>Click or tap a cell. Click a filled cell again to clear it</dd>
+  </div>
+  <div>
+    <dt>Cross</dt>
+    <dd>
+      Switch to Cross and click, press <kbd>{{ keys().cross }}</kbd> while pointing,
+      <kbd>Shift</kbd> + click, right-click or two-finger click, or long press on touch
+    </dd>
+  </div>
+  <div>
+    <dt>Hint</dt>
+    <dd>
+      Press Hint or <kbd>{{ keys().hint }}</kbd
+      >. It shows a wrong mark first, otherwise a cell that logic proves. Puzzles solved with hints
+      don't count for best times.
+    </dd>
+  </div>
+  <div>
+    <dt>Clear</dt>
+    <dd>Press Clear, then again to confirm. It empties every cell; the clock keeps running</dd>
+  </div>
+  <div>
+    <dt>Rush</dt>
+    <dd>
+      Choose Rush, a format and a difficulty, then Start. No hints, and
+      <kbd>{{ keys().newGame }}</kbd> does nothing, so a run can't end by accident. Stop ends it
+    </dd>
+  </div>
+  <div>
+    <dt>Keyboard</dt>
+    <dd>
+      <kbd>Tab</kbd> into the grid, arrow keys or
+      <kbd>W</kbd>&ngsp;<kbd>A</kbd>&ngsp;<kbd>S</kbd>&ngsp;<kbd>D</kbd> to move,
+      <kbd>Enter</kbd> or <kbd>{{ keys().fill }}</kbd> to fill, <kbd>{{ keys().cross }}</kbd> to
+      cross, <kbd>{{ keys().mode }}</kbd> to switch Fill / Cross,
+      <kbd>{{ keys().newGame }}</kbd> for a new puzzle
+    </dd>
+  </div>
+</dl>
+<p class="more">Change keys in Settings. They are shared with Minesweeper</p>

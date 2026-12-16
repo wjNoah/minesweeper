@@ -29,6 +29,7 @@
 - [Quick start](#quick-start)
 - [How to play](#how-to-play)
 - [Game modes](#game-modes)
+- [Nonogram](#nonogram)
 - [Customize](#customize)
 - [On your phone](#on-your-phone)
 - [1v1: a bot or a friend](#1v1-a-bot-or-a-friend)
@@ -54,6 +55,8 @@
 - **1v1 race.** Race a **bot** on your own device (three strengths, no network needed), or a
   **friend** anywhere with a 5-letter room code. Both play exactly the same board. No login.
   You can choose "lose on a mine" or a time penalty.
+- **Nonogram too.** A second game, picked from the games menu in the header: picture logic puzzles in three sizes
+  and a custom size, every one solvable by logic alone. Same settings, keys and themes.
 - **Make it yours.** Six colour themes (each in light and dark), your own background picture,
   your own block picture, and your own flag and mine.
 - **Plays anywhere.** Mouse, trackpad, touch and keyboard (arrow keys or W A S D). Nothing needs a
@@ -163,6 +166,42 @@ and the mine count, never your flags, which might be wrong). It shows, in this o
 4. or says honestly that only a guess is left.
 
 A win with hints does not count for best times.
+
+## Nonogram
+
+The games button in the header (four small squares) opens a menu with both games. The site
+remembers which game you played last. There is no 1v1 and there are no game modes: just the
+puzzle.
+
+- **The rules.** The numbers next to a row or above a column are the blocks of filled cells in
+  that line, in order, with at least one empty cell between them. A 0 means the line stays empty.
+- **Sizes.** Small 5×5, Medium 10×10, Large 15×15, and a custom size from 4 to 20 per side. Best
+  times are saved for the three presets.
+- **No guessing.** Each puzzle is random, and a line solver checks it before you see it: if
+  solving one row or column at a time gets to the end, the solution is unique and needs no guess.
+  If none is found within 400 tries (very rare), the message says so.
+- **Clear.** Empties every cell after a second press to confirm. The clock keeps running.
+- **Rush.** Solve against the clock. Pick a format and a difficulty (Easy 5×5, Normal 7×7, Hard
+  10×10), then Start:
+
+  | Format       | Rules                                                           | Record        |
+  | ------------ | --------------------------------------------------------------- | ------------- |
+  | Three boards | Three boards, each with less time (Easy: 60, 50, 40 s)          | Fastest total |
+  | Endless      | Each board has less time, down to a minimum, until one runs out | Most boards   |
+  | Time attack  | One clock for the whole run (Easy: 2 minutes)                   | Most boards   |
+
+  Rush has no hints, and the New game key does nothing during a run. Records are deleted with
+  "Reset best times". Solved Rush boards count for the nonogram quests.
+
+- **Controls.** The same as Minesweeper: click fills, and the flag inputs cross (Cross mode,
+  `F`, Shift + click, right-click, long press). Hint, New game, keyboard cursor and highlight
+  setting work the same way. Crosses are only notes; the puzzle is solved when the filled cells
+  match.
+- **Code.** Pure functions in [`nonogram-logic.ts`](src/app/services/nonogram-logic.ts) (clues,
+  line solver, generator, hints), state in
+  [`nonogram.service.ts`](src/app/services/nonogram.service.ts), and the `nonogram-*`
+  components. [`game-switch.service.ts`](src/app/services/game-switch.service.ts) remembers
+  which game is on screen.
 
 ## Customize
 
@@ -449,12 +488,18 @@ six original themes are free for everyone.
 | Beat the bot                          | Terminal theme                 |
 | Machine breaker (beat the Hard bot)   | Lava theme                     |
 | Duelist (beat a friend)               | Galaxy theme                   |
+| First picture (solve a nonogram)      | Cross-Stitch theme             |
+| Puzzle box (10 nonograms)             | Ink & Paper theme              |
+| The big picture (Large, no hint)      | Mosaic theme                   |
+
+The last three can only be earned in Nonogram, but their themes work in both games. The quest
+list shows the quests of each game under its own heading.
 
 These themes set every color themselves, text and numbers too, and some draw their own background
 in CSS or use their own font for the numbers. Every number keeps 4.5:1 contrast. Locked themes show
 the quest that unlocks them in Customize.
 
-- Custom boards don't count, so a tiny board with one mine can't complete quests.
+- Custom boards and custom nonogram sizes don't count, so a tiny board with one mine can't complete quests.
 - 1v1 wins count for the 1v1 quests only, and only once both results are in.
 - The rules are pure functions in [`quest.model.ts`](src/app/models/quest.model.ts): each quest
   takes its progress and a game result and returns the new progress. A new quest is one entry
@@ -490,12 +535,18 @@ src/
 │   │   ├── feedback.model.ts    the feedback form: checks and how it is sent
 │   │   ├── quest.model.ts       the quests and how a game result moves them on
 │   │   ├── game-mode.model.ts   the game modes and where Mirror sends a move
+│   │   ├── nonogram.model.ts    nonogram marks, sizes and limits
+│   │   ├── nonogram-rush.model.ts  Rush formats, levels, time per board, records
 │   │   ├── bot.model.ts         the three bot strengths
 │   │   └── navigation.ts        arrow keys and W A S D to cursor steps
 │   ├── services/          State (signals) and logic
 │   │   ├── board-logic.ts       pure board functions: mines, flood fill, flag, chord, win/lose
 │   │   ├── solver.ts            no-guessing boards and hints
 │   │   ├── game.service.ts      the game state, timer and rules in one place
+│   │   ├── nonogram-logic.ts    pure nonogram functions: clues, line solver, generator, hints
+│   │   ├── nonogram.service.ts  the nonogram state, timer and best times
+│   │   ├── nonogram-rush.service.ts  the Rush clock, boards and records
+│   │   ├── game-switch.service.ts  which game is on screen
 │   │   ├── best-times.service.ts, settings.service.ts, appearance.service.ts
 │   │   ├── match.service.ts     the 1v1 round: countdown, race, result, rematch
 │   │   ├── match-transport.ts   what an opponent must offer (a person or the bot)
@@ -505,10 +556,12 @@ src/
 │   │   ├── bot.ts, bot-opponent.ts               the bot: its moves, and playing in real time
 │   │   └── image-resize.ts      shrinks uploaded pictures
 │   └── components/        Display only: they show state and emit events
-│       ├── board, cell, game-header, difficulty-picker, controls-hint
+│       ├── board, cell, game-header, difficulty-picker, controls-hint, game-menu
 │       ├── settings-dialog, customize-dialog, picture-picker
 │       ├── match-dialog, match-bar
-│       └── feedback-dialog, quests-dialog, quest-toast, modes-dialog
+│       ├── feedback-dialog, quests-dialog, quest-toast, modes-dialog
+│       └── nonogram-board, nonogram-cell, nonogram-header, nonogram-size-picker,
+│           nonogram-controls, nonogram-about, nonogram-rush-panel
 ├── _board-themes.scss     the six colour themes (light and dark)
 ├── _dialog.scss           shared look of the dialogs
 └── styles.scss            design tokens, dark mode, shared controls

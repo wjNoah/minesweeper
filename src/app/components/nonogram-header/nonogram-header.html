@@ -1,0 +1,137 @@
+@let rushing = rush.phase() === 'playing';
+<div class="bar">
+  @if (rush.active()) {
+    <dl class="stats">
+      <div>
+        @if (rush.format() === 'three') {
+          <dt>Board</dt>
+          <dd>{{ rush.solved() + (rush.phase() === 'finished' ? 0 : 1) }} / {{ threeBoards }}</dd>
+        } @else {
+          <dt>Solved</dt>
+          <dd>{{ rush.solved() }}</dd>
+        }
+      </div>
+      <div>
+        <dt>Time left</dt>
+        <dd class="countdown" [class.low]="rushing && lowTime()">
+          {{ rush.phase() === 'finished' ? '–' : formatTime(rush.secondsLeft()) }}
+        </dd>
+      </div>
+      <div>
+        <dt>Record</dt>
+        <dd>{{ recordLabel() }}</dd>
+      </div>
+    </dl>
+  } @else {
+    <dl class="stats">
+      <div>
+        <dt>Filled</dt>
+        <dd>{{ game.filledCount() }} / {{ game.pictureCells() }}</dd>
+      </div>
+      <div>
+        <dt>Time</dt>
+        <dd>{{ formatTime(game.elapsedSeconds()) }}</dd>
+      </div>
+      <div>
+        <dt>Best</dt>
+        <dd>{{ bestLabel() }}</dd>
+      </div>
+    </dl>
+  }
+
+  <!-- Rush shows its rules instead of a board until it starts, so nothing to press yet. -->
+  @if (!rush.active() || rushing) {
+    <div class="actions" [class.two]="rushing">
+      <div class="segmented" role="group" aria-label="Click action">
+        <button
+          type="button"
+          [attr.aria-pressed]="!game.crossMode()"
+          (click)="game.setCrossMode(false)"
+        >
+          Fill
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="game.crossMode()"
+          (click)="game.setCrossMode(true)"
+        >
+          Cross
+        </button>
+      </div>
+      <button
+        type="button"
+        class="button"
+        [class.danger]="confirmingClear()"
+        [disabled]="!game.hasMarks() || game.status() === 'won'"
+        (click)="clear()"
+      >
+        {{ confirmingClear() ? 'Clear all?' : 'Clear' }}
+      </button>
+      @if (rushing) {
+        <button type="button" class="button" (click)="rush.stop()">Stop</button>
+      } @else {
+        <button
+          type="button"
+          class="button"
+          [disabled]="game.status() === 'won'"
+          (click)="game.showHint()"
+        >
+          Hint
+        </button>
+        <button type="button" class="button" (click)="game.newGame()">New game</button>
+      }
+    </div>
+  }
+</div>
+
+<p
+  class="message"
+  [class.hinting]="game.hint() || confirmingClear()"
+  [attr.data-status]="rush.active() ? null : game.status()"
+  aria-live="polite"
+>
+  @if (confirmingClear()) {
+    Press Clear again to empty every cell.
+  } @else if (rush.active()) {
+    @if (rushing) {
+      @switch (rush.format()) {
+        @case ('three') {
+          Board {{ rush.solved() + 1 }} of {{ threeBoards }}: {{ rush.boardLimit() }} seconds. No
+          hints in Rush.
+        }
+        @case ('endless') {
+          Board {{ rush.solved() + 1 }}: {{ rush.boardLimit() }} seconds. Each board gets less time.
+        }
+        @case ('timed') {
+          Solve as many boards as you can before the clock runs out.
+        }
+      }
+    } @else {
+      Rush: solve boards against the clock.
+    }
+  } @else if (game.status() === 'won') {
+    Solved in {{ formatTime(game.elapsedSeconds()) }}.
+    @if (game.hintsUsed() > 0) {
+      {{ game.hintsUsed() === 1 ? '1 hint' : game.hintsUsed() + ' hints' }} used, so this doesn't
+      count for best times.
+    } @else if (game.isNewBest()) {
+      New best time.
+    }
+  } @else if (game.hint(); as hint) {
+    @switch (hint.kind) {
+      @case ('fill') {
+        Hint: the outlined cell belongs to the picture. Fill it.
+      }
+      @case ('cross') {
+        Hint: the outlined cell stays empty. Cross it.
+      }
+      @case ('wrong') {
+        Hint: the outlined mark is wrong. Change it.
+      }
+    }
+  } @else if (game.mayNeedGuess()) {
+    No puzzle without guessing was found quickly, so this one may need a guess.
+  } @else {
+    {{ puzzleSize() }}. Every puzzle can be solved by logic alone.
+  }
+</p>

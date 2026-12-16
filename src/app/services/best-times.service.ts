@@ -1,8 +1,12 @@
 import { Injectable, signal } from '@angular/core';
 import { PRESETS, PresetId } from '../models/game.model';
+import { NONOGRAM_PRESETS, NonogramPresetId } from '../models/nonogram.model';
 
-/** No-guess games have their own records, since they never end in a forced guess. */
-export type BestTimeKey = PresetId | `${PresetId}-ng`;
+/**
+ * Minesweeper: no-guess games have their own records, since they never end in a forced guess.
+ * Nonogram: one record per size.
+ */
+export type BestTimeKey = PresetId | `${PresetId}-ng` | `nonogram-${NonogramPresetId}`;
 export type BestTimes = Partial<Record<BestTimeKey, number>>;
 
 const STORAGE_KEY = 'minesweeper.bestTimes';
@@ -42,7 +46,10 @@ function loadBestTimes(): BestTimes {
 
     const stored = parsed as Record<string, unknown>;
     const times: BestTimes = {};
-    const keys = PRESETS.flatMap(({ id }): BestTimeKey[] => [id, `${id}-ng`]);
+    const keys: BestTimeKey[] = [
+      ...PRESETS.flatMap(({ id }): BestTimeKey[] => [id, `${id}-ng`]),
+      ...NONOGRAM_PRESETS.map(({ id }): BestTimeKey => `nonogram-${id}`),
+    ];
     for (const key of keys) {
       const value = stored[key];
       if (typeof value === 'number' && value >= 0) times[key] = value;

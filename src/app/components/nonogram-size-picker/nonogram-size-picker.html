@@ -1,0 +1,54 @@
+<div class="segmented levels" role="group" aria-label="Puzzle size">
+  @for (preset of presets; track preset.id) {
+    <button
+      type="button"
+      [attr.aria-pressed]="game.sizeId() === preset.id"
+      [attr.aria-label]="preset.label + ', ' + preset.cols + ' by ' + preset.rows"
+      (click)="pick(preset.id)"
+    >
+      {{ preset.label }}
+    </button>
+  }
+  <button type="button" [attr.aria-pressed]="game.sizeId() === 'custom'" (click)="pick('custom')">
+    Custom
+  </button>
+  <button
+    type="button"
+    [attr.aria-pressed]="rush.active()"
+    aria-label="Rush, solve boards against the clock"
+    (click)="rush.open()"
+  >
+    Rush
+  </button>
+</div>
+
+@if (game.sizeId() === 'custom') {
+  <form
+    class="custom"
+    (submit)="$event.preventDefault(); applyCustom(rows.valueAsNumber, cols.valueAsNumber)"
+  >
+    <label>
+      <span>Columns</span>
+      <input
+        #cols
+        type="number"
+        inputmode="numeric"
+        [min]="limits.min"
+        [max]="limits.max"
+        [value]="game.size().cols"
+      />
+    </label>
+    <label>
+      <span>Rows</span>
+      <input
+        #rows
+        type="number"
+        inputmode="numeric"
+        [min]="limits.min"
+        [max]="limits.max"
+        [value]="game.size().rows"
+      />
+    </label>
+    <button type="submit" class="button">Start</button>
+  </form>
+}

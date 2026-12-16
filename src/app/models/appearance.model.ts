@@ -21,6 +21,10 @@ export const BOARD_THEMES = [
   { id: 'royal', label: 'Royal' },
   { id: 'galaxy', label: 'Galaxy' },
   { id: 'retro', label: 'OG' },
+  // Unlocked by Nonogram quests, and usable in both games.
+  { id: 'stitch', label: 'Cross-Stitch' },
+  { id: 'ink', label: 'Ink & Paper' },
+  { id: 'mosaic', label: 'Mosaic' },
 ] as const;
 
 export type BoardThemeId = (typeof BOARD_THEMES)[number]['id'];

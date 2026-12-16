@@ -18,10 +18,10 @@ describe('CustomizeDialog themes', () => {
 
   beforeEach(() => localStorage.clear());
 
-  it('shows all eighteen themes, twelve of them locked at first', () => {
+  it('shows all 21 themes, 15 of them locked at first', () => {
     create();
-    expect(host.querySelectorAll('.theme').length).toBe(18);
-    expect(host.querySelectorAll('.theme.locked').length).toBe(12);
+    expect(host.querySelectorAll('.theme').length).toBe(21);
+    expect(host.querySelectorAll('.theme.locked').length).toBe(15);
   });
 
   it('marks a quest theme as locked and names the quest, also for screen readers', () => {

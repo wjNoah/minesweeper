@@ -1,0 +1,26 @@
+<button
+  type="button"
+  class="cell"
+  [class]="mark()"
+  [class.pressing]="pressing()"
+  [class.highlight]="highlighted()"
+  [attr.data-hint]="hint()"
+  [attr.data-row]="row()"
+  [attr.data-col]="col()"
+  [attr.aria-label]="label()"
+  [tabIndex]="focusable() ? 0 : -1"
+  (click)="onClick($event)"
+  (contextmenu)="onContextMenu($event)"
+  (pointerdown)="onPointerDown($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerup)="cancelPress()"
+  (pointercancel)="cancelPress()"
+  (pointerleave)="cancelPress()"
+  (pointerenter)="hovered.emit()"
+>
+  @if (mark() === 'crossed') {
+    <svg class="cross" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M4 4l8 8M12 4l-8 8" />
+    </svg>
+  }
+</button>

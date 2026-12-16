@@ -2,6 +2,7 @@ import { BOARD_THEMES, BoardThemeId } from './appearance.model';
 import { BotLevel } from './bot.model';
 import { GameModeId, gameModeLabel } from './game-mode.model';
 import { DifficultyId } from './game.model';
+import { NonogramSizeId } from './nonogram.model';
 
 /** Something that happened in the game. Quests only look at these facts. */
 export type QuestEvent =
@@ -15,14 +16,19 @@ export type QuestEvent =
       chords: number;
     }
   | { type: 'game-lost'; difficulty: DifficultyId; chords: number }
-  | { type: 'match-won'; opponent: 'bot' | 'friend'; botLevel: BotLevel | null };
+  | { type: 'match-won'; opponent: 'bot' | 'friend'; botLevel: BotLevel | null }
+  | { type: 'nonogram-won'; size: NonogramSizeId; seconds: number; hintsUsed: number };
 
 /** What finishing a quest unlocks. */
 export type QuestReward =
   { kind: 'theme'; theme: BoardThemeId } | { kind: 'mode'; mode: GameModeId };
 
+/** The game a quest belongs to, for grouping in the quests dialog. */
+export type QuestGame = 'minesweeper' | 'nonogram';
+
 export interface Quest {
   id: string;
+  game: QuestGame;
   title: string;
   description: string;
   goal: number;
@@ -49,6 +55,13 @@ const isRealWin = (event: QuestEvent): event is GameWon =>
 const isFinishedGame = (event: QuestEvent): boolean =>
   (event.type === 'game-won' || event.type === 'game-lost') && event.difficulty !== 'custom';
 
+type NonogramWon = Extract<QuestEvent, { type: 'nonogram-won' }>;
+
+/** Custom sizes don't count here either. */
+/** Rush boards count; custom sizes don't, or a tiny grid would complete them. */
+const isNonogramWin = (event: QuestEvent): event is NonogramWon =>
+  event.type === 'nonogram-won' && event.size !== 'custom';
+
 /** Counts each event that matches by one. */
 const countWhen =
   (matches: (event: QuestEvent) => boolean) =>
@@ -58,6 +71,7 @@ const countWhen =
 export const QUESTS: readonly Quest[] = [
   {
     id: 'first-win',
+    game: 'minesweeper',
     title: 'First sweep',
     description: 'Win a game on Beginner or harder',
     goal: 1,
@@ -66,6 +80,7 @@ export const QUESTS: readonly Quest[] = [
   },
   {
     id: 'ten-wins',
+    game: 'minesweeper',
     title: 'Getting the hang of it',
     description: 'Win 10 games',
     goal: 10,
@@ -74,6 +89,7 @@ export const QUESTS: readonly Quest[] = [
   },
   {
     id: 'intermediate-win',
+    game: 'minesweeper',
     title: 'Moving up',
     description: 'Win an Intermediate game',
     goal: 1,
@@ -85,6 +101,7 @@ export const QUESTS: readonly Quest[] = [
   },
   {
     id: 'expert-win',
+    game: 'minesweeper',
     title: 'Expert',
     description: 'Win an Expert game',
     goal: 1,
@@ -93,6 +110,7 @@ export const QUESTS: readonly Quest[] = [
   },
   {
     id: 'quick-beginner',
+    game: 'minesweeper',
     title: 'Quick hands',
     description: 'Win Beginner in under 30 seconds without a hint',
     goal: 1,
@@ -103,6 +121,7 @@ export const QUESTS: readonly Quest[] = [
   },
   {
     id: 'pure-logic',
+    game: 'minesweeper',
     title: 'Pure logic',
     description: 'Win a no-guessing game without a hint',
     goal: 1,
@@ -111,6 +130,7 @@ export const QUESTS: readonly Quest[] = [
   },
   {
     id: 'no-flags',
+    game: 'minesweeper',
     title: 'No flags needed',
     description: 'Win a game without placing a single flag',
     goal: 1,
@@ -119,6 +139,7 @@ export const QUESTS: readonly Quest[] = [
   },
   {
     id: 'streak',
+    game: 'minesweeper',
     title: 'Hot streak',
     description: 'Win 3 games in a row. A loss starts the count again',
     goal: 3,
@@ -131,6 +152,7 @@ export const QUESTS: readonly Quest[] = [
   },
   {
     id: 'chords',
+    game: 'minesweeper',
     title: 'Chord player',
     description: 'Open cells by chording 50 times',
     goal: 50,
@@ -140,6 +162,7 @@ export const QUESTS: readonly Quest[] = [
   },
   {
     id: 'regular',
+    game: 'minesweeper',
     title: 'Regular',
     description: 'Finish 25 games, won or lost',
     goal: 25,
@@ -151,6 +174,7 @@ export const QUESTS: readonly Quest[] = [
   },
   {
     id: 'veteran',
+    game: 'minesweeper',
     title: 'Veteran',
     description: 'Finish 50 games, won or lost',
     goal: 50,
@@ -159,6 +183,7 @@ export const QUESTS: readonly Quest[] = [
   },
   {
     id: 'beat-bot',
+    game: 'minesweeper',
     title: 'Beat the bot',
     description: 'Win a 1v1 against the bot',
     goal: 1,
@@ -167,6 +192,7 @@ export const QUESTS: readonly Quest[] = [
   },
   {
     id: 'beat-hard-bot',
+    game: 'minesweeper',
     title: 'Machine breaker',
     description: 'Beat the bot on Hard',
     goal: 1,
@@ -175,11 +201,39 @@ export const QUESTS: readonly Quest[] = [
   },
   {
     id: 'beat-friend',
+    game: 'minesweeper',
     title: 'Duelist',
     description: 'Win a 1v1 against a friend',
     goal: 1,
     rewards: [{ kind: 'theme', theme: 'galaxy' }],
     advance: countWhen((e) => e.type === 'match-won' && e.opponent === 'friend'),
+  },
+  {
+    id: 'nonogram-first',
+    game: 'nonogram',
+    title: 'First picture',
+    description: 'Solve a nonogram',
+    goal: 1,
+    rewards: [{ kind: 'theme', theme: 'stitch' }],
+    advance: countWhen(isNonogramWin),
+  },
+  {
+    id: 'nonogram-ten',
+    game: 'nonogram',
+    title: 'Puzzle box',
+    description: 'Solve 10 nonograms',
+    goal: 10,
+    rewards: [{ kind: 'theme', theme: 'ink' }],
+    advance: countWhen(isNonogramWin),
+  },
+  {
+    id: 'nonogram-large',
+    game: 'nonogram',
+    title: 'The big picture',
+    description: 'Solve a Large nonogram without a hint',
+    goal: 1,
+    rewards: [{ kind: 'theme', theme: 'mosaic' }],
+    advance: countWhen((e) => isNonogramWin(e) && e.size === 'large' && e.hintsUsed === 0),
   },
 ];
 

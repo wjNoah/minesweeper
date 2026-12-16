@@ -156,6 +156,51 @@ describe('quests', () => {
     expect(progressOf(states, 'first-win')).toBe(0);
   });
 
+  describe('nonogram quests', () => {
+    const solved = (
+      changes: Partial<Extract<QuestEvent, { type: 'nonogram-won' }>> = {},
+    ): QuestEvent => ({
+      type: 'nonogram-won',
+      size: 'small',
+      seconds: 40,
+      hintsUsed: 0,
+      ...changes,
+    });
+
+    it('the first solved puzzle unlocks the Cross-Stitch theme', () => {
+      const states = play(solved());
+      expect(isDone(states, 'nonogram-first')).toBe(true);
+      expect(questForTheme('stitch')?.id).toBe('nonogram-first');
+    });
+
+    it('custom sizes do not count', () => {
+      expect(play(solved({ size: 'custom' }))).toEqual({});
+    });
+
+    it('"The big picture" needs a Large puzzle and no hint', () => {
+      expect(isDone(play(solved({ size: 'medium' })), 'nonogram-large')).toBe(false);
+      expect(isDone(play(solved({ size: 'large', hintsUsed: 1 })), 'nonogram-large')).toBe(false);
+      expect(isDone(play(solved({ size: 'large' })), 'nonogram-large')).toBe(true);
+    });
+
+    it('counts ten solved puzzles for "Puzzle box"', () => {
+      const states = play(...Array.from({ length: 10 }, () => solved()));
+      expect(isDone(states, 'nonogram-ten')).toBe(true);
+    });
+
+    it('nonograms and Minesweeper do not count for each other', () => {
+      const fromNonogram = play(solved());
+      expect(progressOf(fromNonogram, 'first-win')).toBe(0);
+      expect(progressOf(fromNonogram, 'regular')).toBe(0);
+      expect(progressOf(play(won()), 'nonogram-first')).toBe(0);
+    });
+
+    it('belong to the Nonogram group of the quest list', () => {
+      const nonogram = QUESTS.filter((q) => q.game === 'nonogram').map((q) => q.id);
+      expect(nonogram).toEqual(['nonogram-first', 'nonogram-ten', 'nonogram-large']);
+    });
+  });
+
   it('returns the same states when nothing changed, so nothing is saved', () => {
     const states: QuestStates = {};
     expect(applyQuestEvent(states, won({ difficulty: 'custom' }), 1).states).toBe(states);
@@ -181,6 +226,9 @@ describe('quest rewards', () => {
       'royal',
       'galaxy',
       'retro',
+      'stitch',
+      'ink',
+      'mosaic',
     ]);
     for (const free of ['classic', 'ocean', 'forest', 'sunset', 'lavender', 'slate'] as const) {
       expect(questForTheme(free)).toBeUndefined();

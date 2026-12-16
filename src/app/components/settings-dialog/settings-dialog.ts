@@ -19,6 +19,7 @@ import {
   Settings,
 } from '../../models/settings.model';
 import { BestTimesService } from '../../services/best-times.service';
+import { NonogramRushService } from '../../services/nonogram-rush.service';
 import { SettingsService } from '../../services/settings.service';
 
 type ToggleKey = 'safeArea' | 'chordOnClick' | 'highlightNeighbors' | 'haptics' | 'showGuide';
@@ -36,8 +37,8 @@ const TOGGLES: readonly { key: ToggleKey; label: string; hint: string }[] = [
   },
   {
     key: 'highlightNeighbors',
-    label: 'Highlight neighbors of a number',
-    hint: 'Shows which hidden cells a number touches',
+    label: 'Highlight what you point at',
+    hint: 'Minesweeper: the hidden cells a number touches. Nonogram: the row and column',
   },
   {
     key: 'haptics',
@@ -60,6 +61,7 @@ const TOGGLES: readonly { key: ToggleKey; label: string; hint: string }[] = [
 export class SettingsDialog {
   protected readonly settings = inject(SettingsService);
   private readonly bestTimes = inject(BestTimesService);
+  private readonly rush = inject(NonogramRushService);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   protected readonly toggles = TOGGLES;
@@ -159,6 +161,7 @@ export class SettingsDialog {
       return;
     }
     this.bestTimes.clear();
+    this.rush.clearRecords();
     this.confirmingReset.set(false);
     this.statusMessage.set('Best times deleted.');
   }

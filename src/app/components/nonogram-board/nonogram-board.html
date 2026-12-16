@@ -1,0 +1,68 @@
+<div class="scroll">
+  <div
+    class="board"
+    [attr.data-status]="game.status()"
+    role="group"
+    [attr.aria-label]="
+      'Nonogram, ' + game.size().rows + ' rows by ' + game.size().cols + ' columns'
+    "
+    (contextmenu)="$event.preventDefault()"
+    (pointerleave)="onPointerLeave()"
+  >
+    <div class="corner" aria-hidden="true"></div>
+
+    <!-- The clues are read out with each cell, so screen readers can skip these. -->
+    <div class="col-clues" aria-hidden="true">
+      @for (clue of game.clues().cols; track $index) {
+        <div
+          class="col-clue"
+          [class.done]="colsDone()[$index]"
+          [class.active]="isActiveCol($index)"
+          [class.group-end]="groupEnd($index, game.size().cols)"
+        >
+          @for (n of clue.length ? clue : [0]; track $index) {
+            <span>{{ n }}</span>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="row-clues" aria-hidden="true">
+      @for (clue of game.clues().rows; track $index) {
+        <div
+          class="row-clue"
+          [class.done]="rowsDone()[$index]"
+          [class.active]="isActiveRow($index)"
+          [class.group-end]="groupEnd($index, game.size().rows)"
+        >
+          @for (n of clue.length ? clue : [0]; track $index) {
+            <span>{{ n }}</span>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="grid" (focusin)="onFocusIn($event)" (focusout)="onFocusChange()">
+      @for (line of game.marks(); track r; let r = $index) {
+        <div class="row" [class.group-end]="groupEnd(r, game.size().rows)">
+          @for (mark of line; track c; let c = $index) {
+            <app-nonogram-cell
+              [class.group-end]="groupEnd(c, game.size().cols)"
+              [mark]="mark"
+              [row]="r"
+              [col]="c"
+              [clueText]="clueText(r, c)"
+              [focusable]="isCursor(r, c)"
+              [highlighted]="isActiveRow(r) || isActiveCol(c)"
+              [hint]="hintFor(r, c)"
+              [haptics]="settings.settings().haptics"
+              (primary)="onPrimary(r, c)"
+              (secondary)="onSecondary(r, c)"
+              (hovered)="onHover(r, c)"
+            />
+          }
+        </div>
+      }
+    </div>
+  </div>
+</div>

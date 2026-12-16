@@ -38,6 +38,12 @@
   gap: 0.5rem;
 }
 
+// Nonogram Rush: the last seconds in red, and bold so it doesn't rely on color.
+.countdown.low {
+  color: var(--danger);
+  font-weight: 800;
+}
+
 .message {
   min-height: 1.5em;
   margin: 0;
@@ -76,6 +82,11 @@
     .button {
       padding: 0 0.5rem;
       white-space: nowrap;
+    }
+
+    // Nonogram Rush: Clear and Stop only, so two halves.
+    &.two {
+      grid-template-columns: repeat(2, 1fr);
     }
 
     .segmented {

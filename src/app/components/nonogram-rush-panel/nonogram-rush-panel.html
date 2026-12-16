@@ -1,0 +1,73 @@
+<section class="panel" aria-labelledby="rush-title">
+  @if (rush.result(); as result) {
+    <div class="result" aria-live="polite">
+      <h2 id="rush-title">
+        @if (result.won) {
+          All three solved
+        } @else if (rush.format() === 'timed') {
+          Time's up
+        } @else {
+          Time ran out
+        }
+      </h2>
+      <p class="score">
+        @if (rush.format() === 'three') {
+          @if (result.won) {
+            {{ formatTime(result.seconds) }}
+          } @else {
+            {{ result.solved }} / {{ threeBoards }}
+          }
+        } @else {
+          {{ result.solved }}
+        }
+      </p>
+      <p class="detail">
+        @if (rush.format() === 'three' && !result.won) {
+          {{ result.solved }} of {{ threeBoards }} boards solved.
+        } @else if (rush.format() !== 'three') {
+          {{ result.solved === 1 ? '1 board' : result.solved + ' boards' }} solved.
+        } @else {
+          Total time for the three boards.
+        }
+        @if (result.newRecord) {
+          <strong>New record.</strong>
+        }
+      </p>
+    </div>
+  } @else {
+    <h2 id="rush-title">Rush</h2>
+  }
+
+  <div class="options">
+    <div class="segmented" role="group" aria-label="Rush format">
+      @for (format of formats; track format.id) {
+        <button
+          type="button"
+          [attr.aria-pressed]="rush.format() === format.id"
+          (click)="rush.setFormat(format.id)"
+        >
+          {{ format.label }}
+        </button>
+      }
+    </div>
+    <div class="segmented" role="group" aria-label="Rush difficulty">
+      @for (level of levels; track level.id) {
+        <button
+          type="button"
+          [attr.aria-pressed]="rush.level() === level.id"
+          [attr.aria-label]="level.label + ', ' + level.size.cols + ' by ' + level.size.rows"
+          (click)="rush.setLevel(level.id)"
+        >
+          {{ level.label }} <span class="size">{{ level.size.cols }}×{{ level.size.rows }}</span>
+        </button>
+      }
+    </div>
+  </div>
+
+  <p class="rules">{{ rules() }}</p>
+  <p class="record">{{ record() }}</p>
+
+  <button type="button" class="button primary start" (click)="rush.start()">
+    {{ rush.result() ? 'Play again' : 'Start' }}
+  </button>
+</section>

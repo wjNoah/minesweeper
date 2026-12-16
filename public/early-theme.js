@@ -32,6 +32,9 @@
       royal: 'regular',
       galaxy: 'beat-friend',
       retro: 'veteran',
+      stitch: 'nonogram-first',
+      ink: 'nonogram-ten',
+      mosaic: 'nonogram-large',
     };
     var quests = read('minesweeper.quests');
     var rewardQuest = quests[rewards[appearance.boardTheme]];

@@ -1,0 +1,127 @@
+:host {
+  display: block;
+  max-width: 100%;
+  // Gap between cells, and the wider gap after every fifth line.
+  --gap: 2px;
+  --group-gap: 6px;
+  // One clue number: 0.6 of a cell (CLUE_SHARE in nonogram-board.ts).
+  --clue: calc(var(--cell-size) * 0.6);
+}
+
+// Large puzzles scroll sideways on narrow screens instead of shrinking the cells.
+.scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+// Clues above and to the left of the grid.
+.board {
+  display: inline-grid;
+  grid-template-areas:
+    'corner cols'
+    'rows grid';
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--board-line);
+  border-radius: var(--radius);
+  background: var(--board-bg);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.04),
+    0 8px 24px -12px rgb(0 0 0 / 0.12);
+  color: var(--ink);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: border-color 200ms ease;
+
+  &[data-status='won'] {
+    border-color: var(--success);
+  }
+}
+
+.corner {
+  grid-area: corner;
+}
+
+.col-clues {
+  grid-area: cols;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--gap);
+}
+
+.row-clues {
+  grid-area: rows;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.grid {
+  grid-area: grid;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.row {
+  display: flex;
+  gap: var(--gap);
+}
+
+.row.group-end,
+.row-clue.group-end {
+  margin-bottom: calc(var(--group-gap) - var(--gap));
+}
+
+app-nonogram-cell.group-end,
+.col-clue.group-end {
+  margin-right: calc(var(--group-gap) - var(--gap));
+}
+
+.col-clue,
+.row-clue {
+  display: flex;
+  border-radius: 4px;
+  font: 700 calc(var(--cell-size) * 0.42) / 1 var(--board-font, var(--font));
+  font-variant-numeric: tabular-nums;
+  transition: color 150ms ease;
+
+  span {
+    display: grid;
+    place-items: center;
+  }
+
+  // The line under the pointer: its clue gets a background to follow it across.
+  &.active {
+    background: var(--track);
+  }
+
+  // Done lines fade and are struck through, so the state does not depend on color.
+  &.done {
+    color: var(--ink-muted);
+    text-decoration: line-through;
+    text-decoration-thickness: 2px;
+  }
+}
+
+.col-clue {
+  flex-direction: column;
+  justify-content: flex-end;
+  width: var(--cell-size);
+  padding-bottom: 4px;
+
+  span {
+    height: var(--clue);
+  }
+}
+
+.row-clue {
+  justify-content: flex-end;
+  height: var(--cell-size);
+  padding-right: 6px;
+
+  span {
+    min-width: var(--clue);
+  }
+}

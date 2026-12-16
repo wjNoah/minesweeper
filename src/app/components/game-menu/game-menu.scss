@@ -1,0 +1,104 @@
+:host {
+  position: relative;
+  display: block;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  gap: 2px;
+  min-width: 15rem;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.35);
+  animation: drop 120ms ease-out;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 20px 1fr 20px;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 48px;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--track);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: -2px;
+  }
+
+  // The current game: bold name and a check mark, not color alone.
+  &[aria-checked='true'] .label {
+    font-weight: 700;
+  }
+}
+
+svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dot {
+  fill: currentColor;
+  stroke: none;
+}
+
+.text {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.label {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.description {
+  color: var(--ink-muted);
+  font-size: 0.8125rem;
+}
+
+.check {
+  stroke-width: 2.2;
+}
+
+// Phone: the menu button is not at the right edge, so line the menu up with the whole
+// button row instead (.tools in app.scss), to keep it on screen.
+@media (max-width: 600px) {
+  :host {
+    position: static;
+  }
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu {
+    animation: none;
+  }
+}

@@ -1,0 +1,90 @@
+:host {
+  display: block;
+}
+
+// Empty and crossed cells are flat paper; filled cells are solid ink. They differ by
+// fill and shape (the cross), not by color alone.
+.cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--cell-size);
+  height: var(--cell-size);
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--tile-radius, 5px) * 0.6);
+  background-color: var(--tile-open);
+  box-shadow:
+    var(--cursor-halo, 0 0 transparent),
+    inset 0 0 0 1px var(--board-line);
+  -webkit-touch-callout: none;
+  transition: background-color 100ms ease;
+
+  &:hover {
+    background-color: var(--tile-hover);
+  }
+
+  // Keyboard cursor, the same ring as on the Minesweeper board (cell.scss).
+  &:focus-visible {
+    z-index: 1;
+    outline: 3px solid var(--cursor, var(--focus));
+    outline-offset: 1px;
+    --cursor-halo: 0 0 0 5px var(--cursor-edge, var(--focus-edge));
+  }
+}
+
+// The row and column of the cell being pointed at, to follow the clues across.
+.highlight {
+  background-color: var(--track);
+}
+
+.filled,
+.filled:hover {
+  background-color: var(--ink);
+  box-shadow: var(--cursor-halo, 0 0 transparent);
+}
+
+.cross {
+  width: 55%;
+  height: 55%;
+  fill: none;
+  stroke: var(--ink-muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+// Hint: green for a cell logic proves, red for a wrong mark. The message says it in words.
+.cell[data-hint] {
+  z-index: 1;
+  outline: 3px solid var(--success);
+  outline-offset: 1px;
+  animation: hint-pulse 1.2s ease-in-out 2;
+}
+
+.cell[data-hint='wrong'] {
+  outline-color: var(--danger);
+}
+
+@keyframes hint-pulse {
+  50% {
+    outline-offset: 3px;
+  }
+}
+
+// Long press on touch: the cell shrinks while the finger is held, so the press is felt.
+.pressing {
+  animation: press 400ms ease-out forwards;
+}
+
+@keyframes press {
+  to {
+    transform: scale(0.88);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cell[data-hint],
+  .pressing {
+    animation: none;
+  }
+}
