@@ -3,15 +3,17 @@
  * message one of them sends is passed on to the other. The relay knows nothing about
  * Minesweeper: the game logic stays in the browsers.
  *
+ * The same Worker also serves the online leaderboard under /api/ (leaderboard.ts).
+ *
  * Each room is a Durable Object: one small instance per room code, which Cloudflare
  * starts where the first player connects. It uses the WebSocket Hibernation API, so
  * between messages the room sleeps and costs nothing.
  */
 import { DurableObject } from 'cloudflare:workers';
+import { handleLeaderboard, isAllowedOrigin, LeaderboardEnv } from './leaderboard';
 
-interface Env {
+interface Env extends LeaderboardEnv {
   ROOMS: DurableObjectNamespace;
-  ALLOWED_ORIGINS: string;
 }
 
 type Role = 'host' | 'guest';
@@ -43,7 +45,11 @@ const HOST_KEY = /^[A-Za-z0-9]{16,64}$/;
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const code = new URL(request.url).pathname.match(ROOM_PATH)?.[1];
+    const { pathname } = new URL(request.url);
+    // The online leaderboard (leaderboard.ts) shares this Worker with the relay.
+    if (pathname.startsWith('/api/')) return handleLeaderboard(request, env);
+
+    const code = pathname.match(ROOM_PATH)?.[1];
     if (!code) return new Response('Minesweeper 1v1 relay', { status: 404 });
     if (request.headers.get('Upgrade') !== 'websocket') {
       return new Response('Expected a WebSocket', { status: 426 });
@@ -191,14 +197,4 @@ function rejectSocket(code: number, reason: string): Response {
   server.accept();
   server.close(code, reason);
   return new Response(null, { status: 101, webSocket: client });
-}
-
-function isAllowedOrigin(origin: string | null, allowed: string): boolean {
-  return (
-    origin !== null &&
-    allowed
-      .split(',')
-      .map((entry) => entry.trim())
-      .includes(origin)
-  );
 }

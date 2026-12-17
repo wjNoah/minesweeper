@@ -64,10 +64,6 @@ export class SettingsService {
     }));
   }
 
-  toggleTheme(): void {
-    this.update({ theme: this.effectiveTheme() === 'dark' ? 'light' : 'dark' });
-  }
-
   /** Restores gameplay options and keys. The look (theme, cell size) is reset in Customize. */
   reset(): void {
     this.settings.update(({ theme, cellScale }) => ({

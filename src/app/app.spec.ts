@@ -105,6 +105,25 @@ describe('App', () => {
     expect(host.querySelector('app-about')).toBeNull();
   });
 
+  it('has its own Leaderboard button that opens the leaderboard', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
+    host.querySelector<HTMLButtonElement>('[aria-label="Leaderboard"]')?.click();
+    await fixture.whenStable();
+    expect(host.querySelector<HTMLDialogElement>('app-leaderboard-dialog dialog')?.open).toBe(true);
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps the header to five buttons: light or dark is in Customize', () => {
+    const buttons = host.querySelectorAll('.top .tools button');
+    expect([...buttons].map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Play 1v1 against a friend or a bot',
+      'Leaderboard',
+      'Quests, 0 of 14 done',
+      'Customize board and background',
+      'Settings',
+    ]);
+  });
+
   it('has a Quests button that says how many are done and opens the list', async () => {
     const quests = host.querySelector<HTMLButtonElement>('[aria-label^="Quests"]');
     expect(quests?.getAttribute('aria-label')).toBe('Quests, 0 of 14 done');

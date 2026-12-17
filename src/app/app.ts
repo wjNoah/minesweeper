@@ -9,10 +9,12 @@ import { GameHeader } from './components/game-header/game-header';
 import { MatchBar } from './components/match-bar/match-bar';
 import { ModesDialog } from './components/modes-dialog/modes-dialog';
 import { QuestToast } from './components/quest-toast/quest-toast';
+import { LeaderboardDialog } from './components/leaderboard-dialog/leaderboard-dialog';
 import { QuestsDialog } from './components/quests-dialog/quests-dialog';
 import { MatchDialog } from './components/match-dialog/match-dialog';
 import { SettingsDialog } from './components/settings-dialog/settings-dialog';
 import { AppearanceService } from './services/appearance.service';
+import { LeaderboardService } from './services/leaderboard.service';
 import { QuestService } from './services/quest.service';
 import { SettingsService } from './services/settings.service';
 
@@ -29,6 +31,7 @@ import { SettingsService } from './services/settings.service';
     MatchBar,
     MatchDialog,
     ModesDialog,
+    LeaderboardDialog,
     QuestsDialog,
     QuestToast,
     SettingsDialog,
@@ -42,4 +45,5 @@ export class App {
   // Created here so the saved board theme and pictures apply right at startup.
   protected readonly appearance = inject(AppearanceService);
   protected readonly quests = inject(QuestService);
+  protected readonly leaderboard = inject(LeaderboardService);
 }

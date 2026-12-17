@@ -1,0 +1,218 @@
+<section class="profile" aria-label="Your leaderboard profile">
+  @if (leaderboard.profile(); as profile) {
+    <p class="who">
+      Playing as <strong>{{ profile.nickname }}</strong
+      >. Won games on Beginner, Intermediate and Expert count automatically, without hints and in
+      the Normal mode, and so does your first run on each day's daily board.
+      @if (dailyBoard.puzzle()?.you?.streak; as streak) {
+        Daily streak: {{ streak === 1 ? '1 day' : streak + ' days' }}.
+      }
+    </p>
+
+    @if (form() === 'rename') {
+      <form class="inline" (submit)="$event.preventDefault(); rename(newName.value)">
+        <label>
+          <span>New name</span>
+          <input
+            #newName
+            type="text"
+            autocomplete="off"
+            [maxLength]="nameLength.max"
+            [value]="profile.nickname"
+          />
+        </label>
+        <button type="submit" class="button primary" [disabled]="busy()">Save</button>
+        <button type="button" class="button" (click)="openForm('none')">Cancel</button>
+      </form>
+    } @else {
+      <div class="actions">
+        <button type="button" class="button" (click)="openForm('rename')">Change name</button>
+        <button
+          type="button"
+          class="button"
+          [attr.aria-expanded]="showCode()"
+          aria-controls="transfer-code"
+          (click)="showCode.set(!showCode())"
+        >
+          {{ showCode() ? 'Hide transfer code' : 'Transfer code' }}
+        </button>
+        <button
+          type="button"
+          class="button"
+          [class.danger]="confirmingLeave()"
+          [disabled]="busy()"
+          (click)="leave()"
+        >
+          {{ confirmingLeave() ? 'Delete everything?' : 'Leave' }}
+        </button>
+      </div>
+    }
+
+    @if (showCode()) {
+      <div class="code" id="transfer-code">
+        <p>
+          Enter this code on another device to play there as {{ profile.nickname }}. Keep it
+          private: it is your only key.
+        </p>
+        <div class="code-row">
+          <code>{{ transferCode() }}</code>
+          <button type="button" class="button" (click)="copyCode()">
+            {{ copied() ? 'Copied' : 'Copy' }}
+          </button>
+        </div>
+      </div>
+    }
+    @if (confirmingLeave()) {
+      <p class="note">Press again to delete your name and all your times from the leaderboard.</p>
+    }
+  } @else {
+    <p class="who">
+      Join with a nickname to rank your wins on Beginner, Intermediate and Expert, and your daily
+      runs. No email, no password.
+    </p>
+
+    @if (form() === 'code') {
+      <form class="inline" (submit)="$event.preventDefault(); useCode(code.value)">
+        <label>
+          <span>Transfer code</span>
+          <input
+            #code
+            type="text"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            placeholder="ABCD-EFGH-JKMN-PQRS-TUVW"
+          />
+        </label>
+        <button type="submit" class="button primary" [disabled]="busy()">Use code</button>
+        <button type="button" class="button" (click)="openForm('none')">Cancel</button>
+      </form>
+    } @else {
+      <form class="inline" (submit)="$event.preventDefault(); join(name.value)">
+        <label>
+          <span>Nickname</span>
+          <input #name type="text" autocomplete="nickname" [maxLength]="nameLength.max" />
+        </label>
+        <button type="submit" class="button primary" [disabled]="busy()">Join</button>
+      </form>
+      <button type="button" class="link" (click)="openForm('code')">
+        I have a transfer code from another device
+      </button>
+    }
+  }
+
+  @if (formError(); as error) {
+    <p class="error" role="alert">{{ error }}</p>
+  }
+</section>
+
+<section class="board" aria-label="Best times">
+  <div class="pick">
+    <div class="segmented" role="group" aria-label="Difficulty">
+      @for (preset of presets; track preset.id) {
+        <button
+          type="button"
+          [attr.aria-pressed]="difficulty() === preset.id"
+          (click)="difficulty.set(preset.id)"
+        >
+          {{ preset.label }}
+        </button>
+      }
+      <button
+        type="button"
+        [attr.aria-pressed]="difficulty() === 'daily'"
+        (click)="difficulty.set('daily')"
+      >
+        Daily
+      </button>
+    </div>
+    @if (difficulty() === 'daily') {
+      <div class="segmented days" role="group" aria-label="Day">
+        <button type="button" [attr.aria-pressed]="daysAgo() === 0" (click)="daysAgo.set(0)">
+          Today
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="daysAgo() === 1"
+          [disabled]="(dailyBoard.puzzle()?.day ?? 1) <= 1"
+          (click)="daysAgo.set(1)"
+        >
+          Yesterday
+        </button>
+      </div>
+    } @else {
+      <label class="check">
+        <input type="checkbox" [checked]="noGuess()" (change)="noGuess.set(!noGuess())" />
+        No guessing
+      </label>
+    }
+  </div>
+
+  @if (loadError(); as error) {
+    <p class="error">
+      {{ error }}
+      <button type="button" class="link" (click)="load()">Try again</button>
+    </p>
+  } @else if (page(); as page) {
+    @if (page.entries.length === 0) {
+      <p class="empty">
+        @if (difficulty() === 'daily') {
+          Nobody has cleared this daily board yet.
+        } @else {
+          No times yet. Win a game here to be the first.
+        }
+      </p>
+    } @else {
+      <table [attr.aria-busy]="loading()">
+        <caption class="sr-only">
+          Best times,
+          {{
+            page.total === 1 ? '1 player' : page.total + ' players'
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Place</th>
+            <th scope="col">Name</th>
+            <th scope="col" class="time">Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (entry of page.entries; track entry.rank) {
+            <tr [class.you]="isYou(entry.nickname)">
+              <td>{{ entry.rank }}</td>
+              <td>
+                {{ entry.nickname }}
+                @if (isYou(entry.nickname)) {
+                  <span class="tag">you</span>
+                }
+              </td>
+              <td class="time">{{ formatRankedTime(entry.ms) }}</td>
+            </tr>
+          }
+          @if (youBelow(); as you) {
+            <tr class="gap" aria-hidden="true">
+              <td colspan="3">…</td>
+            </tr>
+            <tr class="you">
+              <td>{{ you.rank }}</td>
+              <td>{{ you.nickname }} <span class="tag">you</span></td>
+              <td class="time">{{ formatRankedTime(you.ms) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <p class="note">
+        {{ page.total === 1 ? '1 player' : page.total + ' players' }}
+        {{ difficulty() === 'daily' ? 'cleared this daily board.' : 'on this board.' }}
+      </p>
+    }
+  } @else if (loading()) {
+    <p class="empty">Loading…</p>
+  }
+</section>
+
+<p class="privacy">
+  Saved on the leaderboard server: your nickname, your best time per board and your daily results.
+  Nothing else, and no tracking. Leave deletes all of it.
+</p>

@@ -3,7 +3,7 @@
     <button
       type="button"
       [disabled]="game.mode() === 'match'"
-      [attr.aria-pressed]="game.difficulty() === preset.id"
+      [attr.aria-pressed]="!game.daily() && game.difficulty() === preset.id"
       (click)="game.setDifficulty(preset.id)"
     >
       {{ preset.label }}
@@ -16,6 +16,15 @@
     (click)="game.setDifficulty('custom')"
   >
     Custom
+  </button>
+  <button
+    type="button"
+    title="The same board for everyone today, one attempt"
+    [disabled]="game.mode() === 'match'"
+    [attr.aria-pressed]="game.daily()"
+    (click)="game.startDaily()"
+  >
+    Daily
   </button>
 </div>
 

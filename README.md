@@ -33,6 +33,7 @@
 - [On your phone](#on-your-phone)
 - [1v1: a bot or a friend](#1v1-a-bot-or-a-friend)
 - [Online 1v1 server (Cloudflare)](#online-1v1-server-cloudflare)
+- [Online leaderboard](#online-leaderboard)
 - [Dev stage](#dev-stage)
 - [Quests](#quests)
 - [Feedback](#feedback)
@@ -61,9 +62,13 @@
 - **Accessible.** Every cell is a real button with a spoken label such as "row 3, column 5,
   flagged". Numbers are never shown by colour alone, text contrast meets WCAG AA (4.5:1), and
   animations switch off if your system asks for reduced motion.
-- **Private.** No accounts and no tracking. Everything (settings, best times, pictures) stays in
-  your browser. The only network traffic is a 1v1 match against a friend, and feedback you choose
-  to send.
+- **Online leaderboard.** Join with just a nickname (no email, no password) and your wins on
+  Beginner, Intermediate and Expert are ranked. The server replays every game before it counts.
+- **Daily board.** One Intermediate board a day, the same for everyone, with one attempt, its own
+  ranking, a streak of days won in a row, and a result to copy into a chat.
+- **Private.** No email accounts and no tracking. Everything (settings, best times, pictures)
+  stays in your browser. The only network traffic is a 1v1 match against a friend, feedback you
+  choose to send, and the leaderboard once you join it.
 
 ## Quick start
 
@@ -188,8 +193,7 @@ from Settings, which holds gameplay and keys.
 
 - **Theme:** Classic, Ocean, Forest, Sunset, Lavender or Slate. Every colour pair meets 4.5:1
   contrast in light and dark mode.
-- **Display:** light, dark or follow the system, and three cell sizes (the top-bar moon/sun button
-  is a quick switch for light and dark).
+- **Display:** light, dark or follow the system, and three cell sizes.
 - **Background picture:** your own image behind the game.
 - **Block picture:** your own image on the hidden blocks, either on **each block** or spread across
   the **whole board**.
@@ -396,6 +400,135 @@ It stays this cheap because of three choices:
 - Messages over 10,000 characters, or more than 60 in 10 seconds, close the connection.
 - Each browser still checks every message from the opponent before using it.
 
+## Online leaderboard
+
+The podium button in the header (next to 1v1) opens the leaderboard. After a win that would
+count, players who haven't joined see a short invitation under the board. Nothing is sent to the
+server until a player joins with a nickname.
+
+### Signing up without an account
+
+- **Joining** asks only for a nickname (3 to 16 characters, unique, swear words, slurs and
+  Nazi terms from `src/app/models/blocked-words.ts` are blocked, also written as "sh1t" or
+  "f.u.c.k"). The server creates a random 20-character **secret key** and sends it back once.
+- The game keeps the key in the browser. The database stores only its **SHA-256 hash**, like a
+  password, so a leaked database reveals no keys.
+- **Another device:** Leaderboard → Transfer code shows the key as `ABCD-EFGH-JKMN-PQRS-TUVW`.
+  Typing it on another device plays as the same name there. Lose the code and the browser data,
+  and the profile is gone (the times stay until removed by hand, see below).
+- **Leave** deletes the nickname and all its times on the server.
+
+### Why scores can't simply be sent in
+
+The game runs in the browser, so a score that the browser just reports could be anything. So:
+
+1. When a game is set up, the game asks the server for a **seed**. The mines are placed from that
+   seed with a seeded random generator ([`ranked-replay.ts`](src/app/services/ranked-replay.ts)),
+   so the server can rebuild the same board.
+2. The game records every move (reveal, flag, chord) with its time.
+3. After a win, it sends the moves. The server **plays the game again** with the game's own rule
+   functions ([`board-logic.ts`](src/app/services/board-logic.ts)), which the Worker imports from
+   `src/`. Only a real win on that board counts.
+4. The server also checks the time: the game can't have taken longer than the server's own clock
+   since the seed, the time must match the last move, and the moves can't be faster than a person
+   can click. Each seed counts once.
+
+A no-guessing board is rebuilt from the number of boards the generator tried, without running the
+solver again, so a check stays within Cloudflare's free limit of 10 ms of computing per request.
+
+**What this doesn't stop:** a program that plays the game itself. The browser knows the board, so
+a bot could solve it quickly. Stopping that would need the server to hide the mines and answer
+every click, which makes every click wait for the network.
+
+Only games won alone, on Beginner, Intermediate or Expert, in the Normal mode and without hints
+count. No-guessing games have their own boards, like the best times.
+
+### Setting it up (once)
+
+The leaderboard runs in the same Worker as the 1v1 relay (`/api/...`, see
+[`relay/src/leaderboard.ts`](relay/src/leaderboard.ts)) and keeps its data in **D1**, Cloudflare's
+SQLite database (free plan: 5 GB, 100 000 writes a day).
+
+```bash
+cd relay
+npx wrangler@4 d1 create minesweeper-leaderboard
+```
+
+Paste the `database_id` it prints into [`relay/wrangler.jsonc`](relay/wrangler.jsonc) (it says
+`PASTE-THE-ID-FROM-wrangler-d1-create`), then create the tables and deploy:
+
+```bash
+npx wrangler@4 d1 migrations apply minesweeper-leaderboard --remote
+npx wrangler@4 deploy
+```
+
+The game finds the leaderboard at `leaderboardUrl` in
+[`environment.ts`](src/environments/environment.ts) (the relay's address with `https://`), and
+[`netlify.toml`](netlify.toml) allows it in `connect-src`. An empty `leaderboardUrl` hides the
+leaderboard.
+
+**Locally:** run `npx wrangler@4 d1 migrations apply minesweeper-leaderboard --local` once, then
+`npx wrangler@4 dev` as for the relay. `npm start` uses `http://localhost:8787`.
+
+### Removing a name or a time by hand
+
+Dashboard → **Storage & Databases** → **D1** → `minesweeper-leaderboard` → Console:
+
+```sql
+SELECT id, nickname FROM players WHERE nickname LIKE '%word%';
+DELETE FROM best_times WHERE player_id = 'the-id';
+DELETE FROM daily_results WHERE player_id = 'the-id';
+DELETE FROM players WHERE id = 'the-id';
+```
+
+### Daily board
+
+**Daily** in the difficulty bar opens the board of the day: Intermediate (16 × 16, 40 mines),
+solvable without guessing, the same for everyone. A new board starts at midnight German time
+(Europe/Berlin). Daily #1 was 17 December 2026.
+
+- **Same board for everyone.** Normally the mines are placed after the first click, so every first
+  click makes a different board. On the daily board everyone starts by opening the outlined cell in
+  the middle (row 9, column 9); the timer starts with it. Other cells can't start the run.
+- **A secret seed per day.** The seed is `HMAC-SHA256(DAILY_SECRET, date)`
+  ([`relay/src/daily.ts`](relay/src/daily.ts)). Without the secret, nobody can work out tomorrow's
+  board from the code. The first request of a day runs the no-guessing generator (Intermediate
+  needs about 1 to 4 ms) and stores the seed and the number of tries in `daily_boards`; after
+  that the game rebuilds the board from them, like a ranked game.
+- **One attempt.** For joined players, the run counts as soon as the start cell opens. Losing, or
+  closing the page, uses up the day. After that, New game plays the same board again as practice,
+  which isn't sent. Guests can play the board too, but aren't ranked.
+- **Checked like ranked games.** The server replays the moves on the day's board and checks the
+  time against its own clock from the moment the run started.
+- **Streak:** days won in a row. Today counts as open until it is lost, so a streak doesn't break in
+  the morning. A loss or a missed day ends it.
+- **Copy result** puts a short text on the clipboard: day, time, place and streak.
+
+**Limit:** someone can look at the board as a guest (or with a second nickname) before playing it
+with their main name. Stopping that would need real accounts.
+
+**Setting it up:** the daily board needs one secret and the second migration:
+
+```bash
+cd relay
+npx wrangler@4 secret put DAILY_SECRET
+npx wrangler@4 d1 migrations apply minesweeper-leaderboard --remote
+npx wrangler@4 deploy
+```
+
+For `secret put`, type any long random text (for example from `openssl rand -hex 32`) and keep it
+private; changing it later only changes boards that haven't been made yet. **Locally**, put a
+line `DAILY_SECRET=anything` in `relay/.dev.vars` (ignored by git) and apply the migrations with
+`--local`.
+
+### Privacy
+
+Stored on the server: the nickname, the hash of the key, each player's best time per board with
+its date, each daily run (day, start, result, time), and seeds of unfinished games (deleted after
+a day). No email, no IP address in the
+database, no tracking. Cloudflare's rate limiter sees IP addresses to block scripts (at most 120
+requests a minute from one address), but doesn't keep them for the leaderboard.
+
 ## Dev stage
 
 Changes go to a test site first, and only reach minesweeperduel.com when they work there.
@@ -490,11 +623,16 @@ src/
 │   │   ├── feedback.model.ts    the feedback form: checks and how it is sent
 │   │   ├── quest.model.ts       the quests and how a game result moves them on
 │   │   ├── game-mode.model.ts   the game modes and where Mirror sends a move
+│   │   ├── leaderboard.model.ts nicknames, transfer codes, ranked boards (blocked-words.ts)
+│   │   ├── daily.model.ts       the daily board: dates in German time, day numbers, streak
 │   │   ├── bot.model.ts         the three bot strengths
 │   │   └── navigation.ts        arrow keys and W A S D to cursor steps
 │   ├── services/          State (signals) and logic
 │   │   ├── board-logic.ts       pure board functions: mines, flood fill, flag, chord, win/lose
 │   │   ├── solver.ts            no-guessing boards and hints
+│   │   ├── ranked-replay.ts     seeded mines and the server's check of a ranked game
+│   │   ├── leaderboard.service.ts  joining, seeds, sending wins, loading the lists
+│   │   ├── daily.service.ts     the daily board: loading it, the attempt, the result
 │   │   ├── game.service.ts      the game state, timer and rules in one place
 │   │   ├── best-times.service.ts, settings.service.ts, appearance.service.ts
 │   │   ├── match.service.ts     the 1v1 round: countdown, race, result, rematch
@@ -508,13 +646,15 @@ src/
 │       ├── board, cell, game-header, difficulty-picker, controls-hint
 │       ├── settings-dialog, customize-dialog, picture-picker
 │       ├── match-dialog, match-bar
-│       └── feedback-dialog, quests-dialog, quest-toast, modes-dialog
+│       ├── feedback-dialog, quests-dialog, quest-toast, modes-dialog
+│       └── leaderboard-dialog, leaderboard-panel   the leaderboard and its profile box
 ├── _board-themes.scss     the six colour themes (light and dark)
 ├── _dialog.scss           shared look of the dialogs
 └── styles.scss            design tokens, dark mode, shared controls
 ├── environments/          where the 1v1 relay is (published site and npm start)
 public/early-theme.js      applies your saved look before the first paint (no flash)
-relay/                     the 1v1 relay on Cloudflare (Worker + Durable Object)
+relay/                     the 1v1 relay and the leaderboard on Cloudflare (Worker, Durable
+                           Object, D1); migrations/ holds the database tables
 netlify.toml               deployment settings and security headers
 ```
 
@@ -576,8 +716,13 @@ on every pull request.
 
 ## Security notes
 
-The game has no accounts and talks to only one server, the 1v1 relay, so there is little to
-attack. The few places that take outside data are checked:
+The game has no email accounts and talks to only one server, the Cloudflare Worker (1v1 relay
+and leaderboard), so there is little to attack. The few places that take outside data are checked:
+
+- **The leaderboard** only accepts the game's own website, limits each address to 120 requests a
+  minute, checks every nickname, and replays every game before saving a time (see
+  [Online leaderboard](#online-leaderboard)). Keys are stored as SHA-256 hashes, and every
+  database query uses bound parameters, never pieced-together SQL.
 
 - **The relay** only accepts the game's own website, two players per room, and small messages
   at a normal pace (see [Protection against misuse](#protection-against-misuse)). The page's
@@ -590,6 +735,7 @@ attack. The few places that take outside data are checked:
   is personal data, so delete messages you no longer need.
 - **Pictures** are limited to PNG, JPEG, WebP and GIF up to 15 MB (no SVG), are re-encoded in the
   browser, and are saved as plain base64 data that is checked again whenever it is read.
-- **Everything is stored in the browser only** (`localStorage`): settings, best times, pictures.
+- **Everything else is stored in the browser only** (`localStorage`): settings, best times,
+  pictures, and the leaderboard key once you join.
 - `npm run start:lan` opens the _development_ server to your network. Use it only on a network you
   trust, and not for the public site.

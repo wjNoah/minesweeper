@@ -64,7 +64,8 @@ h1 {
   white-space: nowrap;
 }
 
-.tools {
+.tools,
+.group {
   display: flex;
   gap: 0.25rem;
 }
@@ -159,5 +160,21 @@ h1 {
       'title tools'
       'picker picker';
     grid-template-columns: 1fr auto;
+  }
+}
+
+// The smallest phones (320px): the name gets its own line, the buttons go below it.
+@media (max-width: 360px) {
+  .top {
+    grid-template-areas:
+      'title'
+      'tools'
+      'picker';
+    grid-template-columns: 1fr;
+    row-gap: 0.75rem;
+  }
+
+  h1 {
+    white-space: nowrap;
   }
 }

@@ -8,7 +8,12 @@
       <dt>Time</dt>
       <dd>{{ formatTime(game.displaySeconds()) }}</dd>
     </div>
-    @if (game.mode() === 'solo') {
+    @if (game.daily()) {
+      <div>
+        <dt>Streak</dt>
+        <dd>{{ streakLabel() }}</dd>
+      </div>
+    } @else if (game.mode() === 'solo') {
       <div>
         <dt>Best</dt>
         <dd>{{ bestLabel() }}</dd>
@@ -38,7 +43,7 @@
       <button
         type="button"
         class="button"
-        [disabled]="game.status() !== 'playing'"
+        [disabled]="game.status() !== 'playing' || game.daily()"
         (click)="game.showHint()"
       >
         Hint
@@ -75,10 +80,22 @@
         }
       }
       @case ('lost') {
-        You hit a mine. Press <kbd>R</kbd> or New game to try again.
+        @if (game.daily()) {
+          You hit a mine. New game plays this board again, for practice.
+        } @else {
+          You hit a mine. Press <kbd>R</kbd> or New game to try again.
+        }
       }
       @case ('ready') {
-        {{ boardSize() }}. The first click is always safe.
+        @if (!game.daily()) {
+          {{ boardSize() }}. The first click is always safe.
+        } @else if (dailyBoard.puzzle(); as puzzle) {
+          Daily #{{ puzzle.day }}: {{ boardSize() }}. Open the outlined cell in the middle to start.
+        } @else if (dailyBoard.loading()) {
+          Loading today's board…
+        } @else {
+          Today's board couldn't be loaded.
+        }
       }
       @default {
         @if (game.hint(); as hint) {
@@ -103,4 +120,111 @@
       }
     }
   </p>
+
+  <!-- The daily board: whether the run counts, and how it went. -->
+  @if (game.daily()) {
+    @if (game.status() === 'ready') {
+      @if (dailyBoard.error(); as error) {
+        <p class="ranked">
+          {{ error }}
+          <button type="button" class="link" (click)="dailyBoard.load()">Try again</button>
+        </p>
+      } @else if (dailyBoard.puzzle(); as puzzle) {
+        <p class="ranked">
+          @if (!leaderboard.profile()) {
+            Join with a nickname to rank your run and keep a streak.
+            <button type="button" class="link" (click)="openLeaderboard.emit()">Join</button>
+          } @else if (puzzle.you?.result === null) {
+            One attempt: it counts as soon as you open the cell.
+          } @else {
+            You already played Daily #{{ puzzle.day }}, so this run is practice. Next board
+            {{ nextBoard() }}.
+          }
+        </p>
+      }
+    } @else if (game.isOver()) {
+      <p class="ranked" aria-live="polite">
+        @switch (game.dailyRun()) {
+          @case ('counted') {
+            @if (dailyBoard.lastRun(); as run) {
+              @switch (run.state) {
+                @case ('sending') {
+                  Sending your run…
+                }
+                @case ('failed') {
+                  Not counted: {{ run.message }}
+                }
+                @case ('done') {
+                  @let result = run.result;
+                  @if (result.rank !== null) {
+                    Daily #{{ result.day }}: place {{ result.rank }} of {{ result.total }}.
+                  } @else {
+                    Daily #{{ result.day }}: no time today.
+                  }
+                  @if (result.streak > 0) {
+                    Streak: {{ result.streak === 1 ? '1 day' : result.streak + ' days' }}.
+                  }
+                }
+              }
+            }
+          }
+          @case ('practice') {
+            Practice run, it doesn't count.
+          }
+          @case ('guest') {
+            Not ranked: join with a nickname to rank your daily runs.
+          }
+        }
+        Next board {{ nextBoard() }}.
+        @if (game.dailyRun() !== 'practice') {
+          <button type="button" class="link" (click)="copyResult()">
+            {{ copied() ? 'Copied' : 'Copy result' }}
+          </button>
+        }
+        @if (leaderboard.enabled) {
+          <button type="button" class="link" (click)="openLeaderboard.emit()">
+            View leaderboard
+          </button>
+        }
+      </p>
+    }
+  } @else if (
+    game.status() === 'won' && !leaderboard.profile() && leaderboard.enabled && rankable()
+  ) {
+    <p class="ranked">
+      Want wins like this on the leaderboard?
+      <button type="button" class="link" (click)="openLeaderboard.emit()">
+        Join with a nickname
+      </button>
+    </p>
+  } @else if (game.status() === 'won' && leaderboard.lastResult(); as sent) {
+    <p class="ranked" aria-live="polite">
+      @switch (sent.state) {
+        @case ('sending') {
+          Sending to the leaderboard…
+        }
+        @case ('ranked') {
+          @let result = sent.result;
+          Leaderboard: place {{ result.rank }} of {{ result.total }} on
+          {{ boardName(result.board) }}, {{ formatRankedTime(result.ms) }}.
+          @if (result.newBest) {
+            New personal best.
+          } @else {
+            Your best stays {{ formatRankedTime(result.bestMs) }}.
+          }
+        }
+        @case ('failed') {
+          Not ranked: {{ sent.message }}
+        }
+        @case ('unranked') {
+          Not ranked: the leaderboard couldn't be reached when this game started.
+        }
+      }
+      @if (sent.state !== 'sending') {
+        <button type="button" class="link" (click)="openLeaderboard.emit()">
+          View leaderboard
+        </button>
+      }
+    </p>
+  }
 }
