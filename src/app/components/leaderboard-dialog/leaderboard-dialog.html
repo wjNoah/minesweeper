@@ -1,0 +1,26 @@
+<dialog
+  #dialog
+  class="dialog"
+  aria-labelledby="leaderboard-title"
+  (click)="onDialogClick($event)"
+  (close)="isOpen.set(false)"
+>
+  <div class="panel">
+    <header class="head">
+      <h2 id="leaderboard-title">Leaderboard</h2>
+      <button type="button" class="icon-button" aria-label="Close leaderboard" (click)="close()">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>
+      </button>
+    </header>
+
+    <div class="body">
+      @if (isOpen()) {
+        <app-leaderboard-panel />
+      }
+    </div>
+
+    <footer class="foot">
+      <button type="button" class="button primary" (click)="close()">Done</button>
+    </footer>
+  </div>
+</dialog>

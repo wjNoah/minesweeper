@@ -60,6 +60,29 @@
   }
 }
 
+.ranked {
+  margin: -0.5rem 0 0;
+  color: var(--ink);
+  font-size: 0.875rem;
+
+  .link {
+    margin-right: 0.75rem;
+  }
+}
+
+// Looks like a link, works like a button: it opens a dialog, it doesn't go anywhere.
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
 @media (max-width: 600px) {
   .stats {
     justify-content: space-between;

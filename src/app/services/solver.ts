@@ -32,6 +32,8 @@ export interface GeneratedBoard {
   grid: Grid;
   /** False if no board that is solvable without guessing was found in time. */
   noGuess: boolean;
+  /** How many boards were tried. The leaderboard server rebuilds the board from this. */
+  attempts: number;
 }
 
 /**
@@ -74,11 +76,13 @@ export function generateNoGuessBoard(
 ): GeneratedBoard {
   const deadline = performance.now() + timeBudgetMs;
   let grid = empty;
-  for (let attempt = 0; attempt < maxAttempts && performance.now() < deadline; attempt++) {
+  let attempts = 0;
+  while (attempts < maxAttempts && performance.now() < deadline) {
     grid = placeMines(empty, mineCount, safeRow, safeCol, random);
-    if (isSolvableWithoutGuessing(grid, safeRow, safeCol)) return { grid, noGuess: true };
+    attempts++;
+    if (isSolvableWithoutGuessing(grid, safeRow, safeCol)) return { grid, noGuess: true, attempts };
   }
-  return { grid, noGuess: false };
+  return { grid, noGuess: false, attempts };
 }
 
 /**

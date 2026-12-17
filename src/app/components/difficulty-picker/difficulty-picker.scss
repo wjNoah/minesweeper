@@ -63,3 +63,14 @@
     flex: 1;
   }
 }
+
+// Five tabs don't fit next to each other on the smallest phones: wrap them onto two rows.
+@media (max-width: 370px) {
+  .levels {
+    flex-wrap: wrap;
+
+    button {
+      flex: 1 1 30%;
+    }
+  }
+}

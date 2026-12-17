@@ -35,8 +35,9 @@
     #    Umami visitor statistics script.
     #  - style-src 'unsafe-inline': Angular adds each component's CSS as an inline <style> tag.
     #  - img-src data: : the user's own pictures are stored as data URLs.
-    #  - connect-src: the 1v1 relay (README: "Online 1v1 server") and Umami's statistics.
-    Content-Security-Policy = "default-src 'self'; script-src 'self' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' wss://minesweeper-relay.notschi1504.workers.dev https://cloud.umami.is; object-src 'none'; worker-src 'none'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+    #  - connect-src: the 1v1 relay and the leaderboard on the same Worker (README: "Online 1v1
+    #    server", "Online leaderboard") and Umami's statistics.
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' wss://minesweeper-relay.notschi1504.workers.dev https://minesweeper-relay.notschi1504.workers.dev https://cloud.umami.is; object-src 'none'; worker-src 'none'; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
     # Browsers must not guess file types (stops uploaded or odd files being run as scripts).
     X-Content-Type-Options = "nosniff"
     # Nobody may show the game inside another page (clickjacking). Old browsers use this header,

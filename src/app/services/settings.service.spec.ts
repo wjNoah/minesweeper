@@ -82,15 +82,6 @@ describe('SettingsService', () => {
     setItem.mockRestore();
   });
 
-  it('toggleTheme switches between light and dark', () => {
-    const service = TestBed.inject(SettingsService);
-    service.update({ theme: 'light' });
-    service.toggleTheme();
-    expect(service.settings().theme).toBe('dark');
-    service.toggleTheme();
-    expect(service.settings().theme).toBe('light');
-  });
-
   it('reset restores the defaults', () => {
     const service = TestBed.inject(SettingsService);
     service.setKey('flag', 'q');

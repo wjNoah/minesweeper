@@ -11,6 +11,23 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["MatchRoom"] }],
 
+  // The online leaderboard (src/leaderboard.ts). Create the database once with
+  //   npx wrangler@4 d1 create minesweeper-leaderboard
+  // and paste the database_id it prints here (README: "Online leaderboard").
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "minesweeper-leaderboard",
+      "database_id": "009758f4-708f-4d7f-b458-de9da7fafb8a",
+      "migrations_dir": "migrations",
+    },
+  ],
+
+  // At most 120 leaderboard requests per minute from one address, against scripts.
+  "ratelimits": [
+    { "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } },
+  ],
+
   "vars": {
     // Websites that may connect, separated by commas. Add your Netlify address here.
     "ALLOWED_ORIGINS": "http://localhost:4200,https://sweepduel.netlify.app,https://minesweeperduel.com,https://www.minesweeperduel.com",
